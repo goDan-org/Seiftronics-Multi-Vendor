@@ -45,7 +45,7 @@ async function saveProduct(){
   if(!authData.user){error.value='Please sign in again.';saving.value=false;return;}
   let saveError;
   if(editingId.value){
-    const {error:err}=await supabase.from('products').update({name:form.name.trim(),category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,stock,status:form.status,updated_at:new Date().toISOString()}).eq('id',editingId.value);
+    const {error:err}=await supabase.from('products').update({name:form.name.trim(),category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,status:form.status,updated_at:new Date().toISOString()}).eq('id',editingId.value);
     saveError=err;
   } else {
     const slugBase=form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
