@@ -80,7 +80,7 @@ The Worker in `workers/paystack.ts` creates server-priced orders, initializes Pa
 
    Cloudflare assigns the Worker a `workers.dev` URL. Use that URL as `NUXT_PUBLIC_API_BASE` in the Pages settings. Configure the Paystack webhook to `https://<worker-host>/api/payments/paystack/webhook`.
 
-The Deploy button can create the Worker from the `workers/` directory. After deployment, add the variables and secrets above before accepting payments. The `--keep-vars` deploy option preserves variables set in the Cloudflare dashboard on subsequent CLI deployments.
+The Deploy button creates the Worker from the self-contained `workers/` directory. If configuring the generated Git build manually, use root directory `/`, build command `npm ci`, and deploy command `npm run deploy`. After deployment, add the variables and secrets above before accepting payments. The deploy script preserves variables set in the Cloudflare dashboard.
 
 ### 2. Deploy the storefront to Cloudflare Pages
 
