@@ -218,6 +218,7 @@ onMounted(loadProducts);
               <p class="mt-1 text-xs capitalize text-gray-500">Status: {{ product.status }}</p>
               </div>
             </div>
+            </div>
             <div class="flex gap-2">
               <button type="button" @click="editProduct(product)" class="rounded-lg border px-3 py-2 text-sm">Edit</button>
               <button type="button" @click="removeProduct(product)" :disabled="saving" class="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 disabled:opacity-50">Delete</button>
