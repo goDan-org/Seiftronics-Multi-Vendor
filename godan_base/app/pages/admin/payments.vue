@@ -2,7 +2,7 @@
 definePageMeta({layout:false});
 type Payment={id:string;order_id:string;provider:string;provider_reference:string|null;status:string;amount:number;currency:string;metadata:Record<string,unknown>;created_at:string;updated_at:string};
 const supabase=useNuxtApp().$supabase;const checking=ref(true),allowed=ref(false),loading=ref(false),error=ref('');
-const payments=ref<Payment[]>(),filter=ref('all');
+const payments=ref<Payment[]>([]),filter=ref('all');
 const filtered=computed(()=>filter.value==='all'?payments.value:payments.value.filter(p=>p.status===filter.value));
 async function load(){if(!supabase)return;loading.value=true;const {data,error:err}=await supabase.from('payments').select('id,order_id,provider,provider_reference,status,amount,currency,metadata,created_at,updated_at').order('created_at',{ascending:false}).limit(100);if(err)error.value=err.message;else payments.value=(data||[]) as Payment[];loading.value=false;}
 onMounted(async()=>{if(!supabase){error.value='Supabase is not configured.';checking.value=false;return;}const {data:user,error:authError}=await supabase.auth.getUser();if(authError||!user.user){await navigateTo('/my-account');return;}const {data:role,error:roleError}=await supabase.rpc('is_godan_admin');if(roleError){error.value='Could not verify admin permissions. Apply admin migrations.';checking.value=false;return;}allowed.value=role===true;checking.value=false;if(allowed.value)await load();});
