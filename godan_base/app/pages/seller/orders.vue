@@ -48,7 +48,7 @@ onMounted(load);
 </script>
 <template>
 <main class="mx-auto max-w-6xl px-4 py-8">
-<header class="mb-8 flex flex-wrap items-center justify-between gap-4"><div><p class="text-sm font-semibold uppercase tracking-wide text-primary">Seller portal</p><h1 class="mt-1 text-3xl font-bold">Orders & fulfillment</h1><p class="mt-2 text-gray-600">Prepare paid orders and update your own shipment status and tracking details.</p></div><NuxtLink to="/seller/products" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50">Manage products</NuxtLink></header>
+<header class="mb-8 flex flex-wrap items-center justify-between gap-4"><div><p class="text-sm font-semibold uppercase tracking-wide text-primary">Seller portal</p><h1 class="mt-1 text-3xl font-bold">Orders & fulfillment</h1><p class="mt-2 text-gray-600">Prepare paid orders and update your own shipment status and tracking details.</p></div><div class="flex flex-wrap gap-2"><NuxtLink to="/seller/earnings" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50">Earnings</NuxtLink><NuxtLink to="/seller/products" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50">Manage products</NuxtLink></div></header>
 <div v-if="loading" class="rounded-xl border p-8 text-gray-500">Loading seller orders…</div>
 <div v-else-if="!allowed" class="rounded-xl border bg-gray-50 p-6"><h2 class="font-semibold text-lg">Seller access required</h2><p class="mt-2 text-sm text-gray-600">Seller order tools are available after your seller account is approved.</p><NuxtLink to="/sell" class="mt-4 inline-flex rounded-lg bg-primary px-4 py-2 text-white">Apply to sell</NuxtLink></div>
 <div v-else>
