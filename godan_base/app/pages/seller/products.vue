@@ -75,7 +75,55 @@ function editProduct(product: SellerProduct) {
   successMessage.value = '';
   errorMessage.value = '';
 }
-async function loadProductImages(productId: string) {\n  const { data, error } = await supabase.from('product_images').select('id,product_id,storage_path,alt_text,sort_order').eq('product_id', productId).order('sort_order');\n  if (error) throw error;\n  productImages.value = (data ?? []).map((image: ProductImage) => ({ ...image, url: supabase.storage.from('product-images').getPublicUrl(image.storage_path).data.publicUrl }));\n}\nfunction chooseImages(event: Event) {\n  const target = event.target as HTMLInputElement;\n  const files = Array.from(target.files ?? []);\n  imageError.value = '';\n  const valid = files.filter(file => {\n    if (!acceptedImageTypes.includes(file.type)) { imageError.value = 'Use JPG, PNG, or WebP images only.'; return false; }\n    if (file.size > maxImageBytes) { imageError.value = 'Each image must be 5 MB or less.'; return false; }\n    return true;\n  });\n  if (valid.length + selectedFiles.value.length + productImages.value.length > maxImages) { imageError.value = 'You can add up to 8 images per product.'; return; }\n  selectedFiles.value = [...selectedFiles.value, ...valid];\n  target.value = '';\n}\nfunction removeSelected(index: number) { selectedFiles.value.splice(index, 1); }\nasync function uploadSelectedImages(productId: string, userId: string) {\n  if (!selectedFiles.value.length) return;\n  uploadingImages.value = true;\n  try {\n    for (const file of selectedFiles.value) {\n      const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');\n      const path = userId + '/' + productId + '/' + Date.now() + '-' + safeName;\n      const upload = await supabase.storage.from('product-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });\n      if (upload.error) throw upload.error;\n      const insert = await supabase.from('product_images').insert({ product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length });\n      if (insert.error) { await supabase.storage.from('product-images').remove([path]); throw insert.error; }\n      productImages.value.push({ id: '', product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length, url: supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl });\n    }\n    selectedFiles.value = [];\n  } finally { uploadingImages.value = false; }\n}\nasync function removeProductImage(image: ProductImage) {\n  if (!image.id || saving.value) return;\n  saving.value = true; imageError.value = '';\n  try {\n    const { error: dbError } = await supabase.from('product_images').delete().eq('id', image.id).eq('product_id', editingId.value);\n    if (dbError) throw dbError;\n    const { error: storageError } = await supabase.storage.from('product-images').remove([image.storage_path]);\n    if (storageError) throw storageError;\n    productImages.value = productImages.value.filter(entry => entry.id !== image.id);\n    productThumbs.value[editingId.value] = productImages.value[0]?.url || '';\n  } catch { imageError.value = 'Image could not be removed. Please try again.'; }\n  finally { saving.value = false; }\n}\nasync function saveProduct() {
+async function loadProductImages(productId: string) {
+  const { data, error } = await supabase.from('product_images').select('id,product_id,storage_path,alt_text,sort_order').eq('product_id', productId).order('sort_order');
+  if (error) throw error;
+  productImages.value = (data ?? []).map((image: ProductImage) => ({ ...image, url: supabase.storage.from('product-images').getPublicUrl(image.storage_path).data.publicUrl }));
+}
+function chooseImages(event: Event) {
+  const target = event.target as HTMLInputElement;
+  const files = Array.from(target.files ?? []);
+  imageError.value = '';
+  const valid = files.filter(file => {
+    if (!acceptedImageTypes.includes(file.type)) { imageError.value = 'Use JPG, PNG, or WebP images only.'; return false; }
+    if (file.size > maxImageBytes) { imageError.value = 'Each image must be 5 MB or less.'; return false; }
+    return true;
+  });
+  if (valid.length + selectedFiles.value.length + productImages.value.length > maxImages) { imageError.value = 'You can add up to 8 images per product.'; return; }
+  selectedFiles.value = [...selectedFiles.value, ...valid];
+  target.value = '';
+}
+function removeSelected(index: number) { selectedFiles.value.splice(index, 1); }
+async function uploadSelectedImages(productId: string, userId: string) {
+  if (!selectedFiles.value.length) return;
+  uploadingImages.value = true;
+  try {
+    for (const file of selectedFiles.value) {
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
+      const path = userId + '/' + productId + '/' + Date.now() + '-' + safeName;
+      const upload = await supabase.storage.from('product-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      if (upload.error) throw upload.error;
+      const insert = await supabase.from('product_images').insert({ product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length });
+      if (insert.error) { await supabase.storage.from('product-images').remove([path]); throw insert.error; }
+      productImages.value.push({ id: '', product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length, url: supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl });
+    }
+    selectedFiles.value = [];
+  } finally { uploadingImages.value = false; }
+}
+async function removeProductImage(image: ProductImage) {
+  if (!image.id || saving.value) return;
+  saving.value = true; imageError.value = '';
+  try {
+    const { error: dbError } = await supabase.from('product_images').delete().eq('id', image.id).eq('product_id', editingId.value);
+    if (dbError) throw dbError;
+    const { error: storageError } = await supabase.storage.from('product-images').remove([image.storage_path]);
+    if (storageError) throw storageError;
+    productImages.value = productImages.value.filter(entry => entry.id !== image.id);
+    productThumbs.value[editingId.value] = productImages.value[0]?.url || '';
+  } catch { imageError.value = 'Image could not be removed. Please try again.'; }
+  finally { saving.value = false; }
+}
+async function saveProduct() {
   if (saving.value) return;
   const price = Number(form.price), stock = Number(form.stock), compareAt = form.compareAtPrice === '' ? null : Number(form.compareAtPrice);
   if (form.name.trim().length < 2 || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0 || (compareAt !== null && (!Number.isFinite(compareAt) || compareAt < 0))) {
