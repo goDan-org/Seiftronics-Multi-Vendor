@@ -1,6 +1,6 @@
-# Contributing to WooNuxt
+# Contributing to goDan
 
-First off — **thank you**! Whether you're fixing a bug, improving docs, adding features, or just giving feedback, you’re helping shape WooNuxt’s future.
+First off — **thank you**! Whether you're fixing a bug, improving docs, adding features, or just giving feedback, you’re helping shape goDan’s future.
 
 This guide explains how to contribute, follow our conventions, and get your pull request merged smoothly.
 
@@ -107,20 +107,20 @@ Listed in order of contribution — based on GitHub stats. Thank you all:
   </tr>
 </table>
 
-👉 [See full contributor graph →](https://github.com/scottyzen/woonuxt/graphs/contributors)
+👉 [See full contributor graph →](https://github.com/scottyzen/goDan/graphs/contributors)
 
 ---
 
-## 📦 Looking to Use WooNuxt?
+## 📦 Looking to Use goDan?
 
-If you're trying to **install and use** WooNuxt in a project, this file is not for you. Please see the [README.md](./README.md) for:
+If you're trying to **install and use** goDan in a project, this file is not for you. Please see the [README.md](./README.md) for:
 
 - Installation instructions
 - Environment setup
 - Usage examples
 - Plugin/module details
 
-This guide is for contributors working on the WooNuxt codebase or documentation.
+This guide is for contributors working on the goDan codebase or documentation.
 
 ---
 
@@ -129,8 +129,8 @@ This guide is for contributors working on the WooNuxt codebase or documentation.
 1. **Fork the repository** on GitHub and clone your fork locally:
 
    ```bash
-   git clone https://github.com/YOUR_USERNAME/woonuxt.git
-   cd woonuxt
+   git clone https://github.com/YOUR_USERNAME/goDan.git
+   cd goDan
    ```
 
 2. **Create a new branch** using a meaningful name:
@@ -140,10 +140,10 @@ This guide is for contributors working on the WooNuxt codebase or documentation.
    ```
 
 3. **Make your changes** in the appropriate part of the codebase:
-   - `woonuxt_base/` — the parent Nuxt layer that supplies WooNuxt's storefront.
+   - `goDan_base/` — the parent Nuxt layer that supplies goDan's storefront.
    - `app/` — your optional child-layer overrides and customizations.
 
-   Keep package installation and npm commands at the repository root. `woonuxt_base/` is a Nuxt layer, not a separately runnable package.
+   Keep package installation and npm commands at the repository root. `goDan_base/` is a Nuxt layer, not a separately runnable package.
 
 4. **Test your changes locally**:
 
@@ -166,7 +166,7 @@ Before opening a pull request, set `GQL_HOST` to the backend used for the change
 npm run typecheck
 ```
 
-This generates GraphQL types for the configured endpoint, then type-checks WooNuxt. The generated `woonuxt_base/app/gql/default.ts` is ignored and should not be committed.
+This generates GraphQL types for the configured endpoint, then type-checks goDan. The generated `goDan_base/app/gql/default.ts` is ignored and should not be committed.
 
 If GraphQL codegen fails, check these first:
 
@@ -203,12 +203,12 @@ If GraphQL codegen fails, check these first:
 
 ## 🐛 Reporting Bugs
 
-To report a bug, open a [GitHub Issue](https://github.com/scottyzen/woonuxt/issues) and include:
+To report a bug, open a [GitHub Issue](https://github.com/scottyzen/goDan/issues) and include:
 
 - ✅ What you did
 - ✅ What you expected to happen
 - ✅ What actually happened
-- ✅ WooNuxt, Node, PHP, WordPress, and Nuxt versions
+- ✅ goDan, Node, PHP, WordPress, and Nuxt versions
 - ✅ Screenshots, logs, or network errors if helpful
 
 ---
@@ -217,10 +217,10 @@ To report a bug, open a [GitHub Issue](https://github.com/scottyzen/woonuxt/issu
 
 If you're not sure where to start:
 
-- Open a thread in [GitHub Discussions](https://github.com/scottyzen/woonuxt/discussions)
+- Open a thread in [GitHub Discussions](https://github.com/scottyzen/goDan/discussions)
 - Create an issue for support
 - Post on X [@scottyzen](https://x.com/scottyzen)
 
 ---
 
-Thank you again — WooNuxt gets better because of contributors like you. 💚
+Thank you again — goDan gets better because of contributors like you. 💚
