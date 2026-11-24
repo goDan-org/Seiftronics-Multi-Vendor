@@ -27,7 +27,7 @@ You can find some common errors and how to fix them [here](https://woonuxt.com/f
 - Install the [Settings for WooNuxt](https://wordpress.org/plugins/settings-for-woonuxt/) plugin from the WordPress plugin directory (**Plugins > Add New**, search for "Settings for WooNuxt").
 - Activate it, then go to **Settings > WooNuxt** to install the required plugins and configure your storefront. This will install all the required plugins for WooNuxt, add some useful fields to the WPGraphQL schema, and automatically retrieve the WooCommerce payment gateway settings for [Stripe](https://wordpress.org/plugins/woocommerce-gateway-stripe/) and [PayPal](https://woo.com/document/paypal-standard/).
 - Once the plugin is activated you are ready to deploy WooNuxt on whatever hosting you like or click one of the fast deploy buttons below.
-- Configure the environment variables in `.env.example`. `GQL_HOST` is still required by the existing WooNuxt GraphQL client and code generation.
+- Configure the environment variables in `.env.example`. `GQL_HOST` and `NUXT_IMAGE_DOMAINS` are required by the WooNuxt layer; `GQL_HOST` is also used by the GraphQL client and code generation.
 
 [![button](https://user-images.githubusercontent.com/5116925/218880214-a16287a7-fd8c-4299-9e65-0871136f0771.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/scottyzen/woonuxt) [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fscottyzen%2Fwoonuxt&repository-name=WooNuxt&env=GQL_HOST,NUXT_IMAGE_DOMAINS)
 
@@ -41,7 +41,7 @@ Requires Deplo 0.8.2 or later. Complete the WordPress setup above and set the va
 
 ### Local development
 
-Run all project commands from the repository root. Create `.env` from `.env.example`, set `GQL_HOST` and the Supabase storefront settings, then run:
+Run all project commands from the repository root. Create `.env` from `.env.example`, set `GQL_HOST`, `NUXT_IMAGE_DOMAINS`, and the Supabase storefront settings, then run:
 
 ```bash
 npm install
@@ -78,23 +78,62 @@ Replace `<release-tag>` with a version from the [WooNuxt releases](https://githu
 
 ## Deployment
 
-Netlify uses a static Nuxt build and Netlify Image CDN. Vercel uses Nitro's Vercel server preset so Vercel Image Optimization and WooNuxt's ISR route rules run at request time. Publishing the `dist` folder instead of `.output/public` for a static build serves prerendered HTML without Nuxt's hashed `/_nuxt` JS/CSS bundle — the deploy loads a blank/broken page.
+Netlify uses a static Nuxt build and Netlify Image CDN. Cloudflare Pages uses Nuxt's Cloudflare Pages preset and deploys the generated `dist/` directory, including its Worker entry point and static assets. Vercel uses Nitro's Vercel server preset so Vercel Image Optimization and WooNuxt's ISR route rules run at request time.
 
 ### GoDan on Cloudflare
 
-The production storefront domain will be **https://godan.co.ke**. Deploy the site to the `godan-marketplace` Cloudflare Pages project, then add `godan.co.ke` as a custom domain in that project's settings. Set the Pages build environment variables listed below before deploying.
+The production storefront domain will be **https://godan.co.ke**. The Pages site and the `godan-api` payment Worker deploy separately.
+
+#### 1. Connect the repository to Cloudflare Pages
+
+1. Add `godan.co.ke` to Cloudflare and point its nameservers to Cloudflare.
+2. In **Workers & Pages**, create a Pages project named `godan-marketplace` and connect this GitHub repository. Set the production branch to `main`.
+3. Use the repository root as the project root, `npm run build:cloudflare` as the build command, and `dist` as the build output directory.
+4. Add all required build environment variables below in **Settings → Environment variables** for production (and preview if needed) before the first build. Cloudflare runs `npm ci` (including Nuxt's `postinstall`) before the build command, and this project requires `GQL_HOST` and `NUXT_IMAGE_DOMAINS` during `nuxt prepare`.
+5. Deploy, then open the Pages project’s **Custom domains** settings and add `godan.co.ke`. Add `www.godan.co.ke` too only if you want to serve that hostname.
+
+Alternatively, deploy a local build directly after configuring the same variables in your `.env`:
 
 ```bash
 npm run deploy:cloudflare:pages
-npm run deploy:cloudflare:worker
 ```
 
-Configure `NUXT_PUBLIC_API_BASE` with the deployed `godan-api` Worker URL. Set the Worker variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PAYSTACK_CALLBACK_URL`, and `WORKER_ALLOWED_ORIGIN` (use `https://godan.co.ke` for the allowed origin). Store `SUPABASE_SERVICE_ROLE_KEY` and `PAYSTACK_SECRET_KEY` as Cloudflare Worker secrets:
+#### 2. Deploy the payment API Worker
+
+The Worker config is in [`wrangler.worker.toml`](./wrangler.worker.toml). From the repository root, authenticate Wrangler and deploy:
 
 ```bash
-npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
-npx wrangler secret put PAYSTACK_SECRET_KEY
+npx wrangler login
+npm run deploy:cloudflare:worker
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.worker.toml
+npx wrangler secret put PAYSTACK_SECRET_KEY --config wrangler.worker.toml
 ```
+
+In the `godan-api` Worker settings, configure these non-secret variables:
+
+- `SUPABASE_URL` and `SUPABASE_ANON_KEY` from your Supabase project.
+- `PAYSTACK_CALLBACK_URL` as the storefront URL to return to after payment.
+- `WORKER_ALLOWED_ORIGIN` should be `https://godan.co.ke` (already set in `wrangler.toml`).
+
+Use the Worker’s `*.workers.dev` URL for the Pages `NUXT_PUBLIC_API_BASE` setting. You can instead attach a custom API hostname such as `api.godan.co.ke` in the Worker’s Domains & Routes settings. The webhook URL to configure in Paystack is `<worker-url>/api/payments/paystack/webhook`.
+
+#### 3. Configure Supabase and Pages build variables
+
+Apply [`supabase/migrations/20261124082100_godan_marketplace_foundation.sql`](./supabase/migrations/20261124082100_godan_marketplace_foundation.sql) in the Supabase SQL Editor. Then set these Pages build variables:
+
+| Variable                        | Value                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `NODE_VERSION`                  | `22.22.3` (a Nuxt-supported Node version).                                                          |
+| `GQL_HOST`                      | Your WordPress GraphQL endpoint; still required by the existing WooNuxt client and code generation. |
+| `NUXT_IMAGE_DOMAINS`            | Comma-separated image hostnames, e.g. `wp.example.com,cdn.example.com`.                             |
+| `APP_HOST`                      | `https://godan.co.ke` if required by the GraphQL backend's allowed origins.                         |
+| `NUXT_PUBLIC_SUPABASE_URL`      | Your Supabase project URL.                                                                          |
+| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase public anon key.                                                                      |
+| `NUXT_PUBLIC_API_BASE`          | The deployed `godan-api` Worker URL (or `https://api.godan.co.ke` if using a custom hostname).      |
+
+Only public Supabase settings belong in Pages build variables. Keep `SUPABASE_SERVICE_ROLE_KEY` and `PAYSTACK_SECRET_KEY` as Worker secrets; never add them to `.env`, Pages variables, or client code. For local Worker development, copy `.dev.vars.example` to `.dev.vars` and fill in local values; `.dev.vars` is git-ignored.
+
+> **Payment integration status:** this setup deploys the Paystack Worker endpoints, but the existing WooNuxt checkout UI is not yet wired to call them. Configure a real storefront payment-return URL for `PAYSTACK_CALLBACK_URL` when integrating that flow.
 
 ### Netlify
 
@@ -275,6 +314,7 @@ Location Hooks are documented in the project docs — see the quick guide and ex
 ### Environment Variables
 
 - `GQL_HOST` - The WordPress GraphQL endpoint used by the remaining WooNuxt client and code generation, for example `https://wp.example.com/graphql`.
+- `NUXT_IMAGE_DOMAINS` - Comma-separated image hostnames, for example `wp.example.com,cdn.example.com`. Required during Nuxt setup.
 - `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase project URL and public anon key.
 - `NUXT_PUBLIC_API_BASE` - Base URL for the deployed `godan-api` Worker.
 - `APP_HOST` - Optional GraphQL request origin. Set to `https://godan.co.ke` in production if the GraphQL backend requires the storefront origin.

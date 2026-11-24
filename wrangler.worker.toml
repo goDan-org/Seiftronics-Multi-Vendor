@@ -1,0 +1,10 @@
+name = "godan-api"
+main = "workers/paystack.ts"
+compatibility_date = "2026-11-24"
+
+[vars]
+# Set SUPABASE_URL, SUPABASE_ANON_KEY, and PAYSTACK_CALLBACK_URL in Worker variables.
+# Set SUPABASE_SERVICE_ROLE_KEY and PAYSTACK_SECRET_KEY as secrets:
+# npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.worker.toml
+# npx wrangler secret put PAYSTACK_SECRET_KEY --config wrangler.worker.toml
+WORKER_ALLOWED_ORIGIN = "https://godan.co.ke"
