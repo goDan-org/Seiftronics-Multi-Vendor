@@ -182,7 +182,7 @@ onMounted(loadProducts);
           <div class="sm:col-span-2 rounded-xl border border-dashed p-4">
             <label for="seller-product-images" class="mb-2 block font-medium">Product photos (up to 8, 5 MB each)</label>
             <p class="mb-3 text-sm text-gray-500">JPG, PNG, or WebP. Create or edit the product to upload photos.</p>
-            <input id="seller-product-images" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="chooseImages" :disabled="saving || uploadingImages || !editingId" class="block w-full text-sm" />
+            <input id="seller-product-images" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="chooseImages"  :disabled="saving || uploadingImages" class="block w-full text-sm" />
             <p v-if="imageError" class="mt-2 text-sm text-red-700" role="alert">{{ imageError }}</p>
             <div v-if="productImages.length || selectedFiles.length" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div v-for="image in productImages" :key="image.id" class="relative overflow-hidden rounded-lg border">
