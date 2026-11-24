@@ -65,7 +65,7 @@ begin
   select coalesce(sum(amount),0) into v_reserved
     from public.marketplace_payout_requests
     where seller_id=v_seller and currency=v_currency
-      and status in ('requested','approved','processing');
+      and status in ('requested','approved','processing','paid');
   if p_amount > v_available - v_reserved then
     raise exception 'Requested amount exceeds available balance after existing payout requests';
   end if;
