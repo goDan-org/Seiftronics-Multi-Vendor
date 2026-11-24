@@ -25,7 +25,7 @@ onMounted(async () => {
   checking.value = false;
 });
 const sections = [
-  { label: 'Products', hint: 'Catalog management', icon: '📦', href: '/admin/products' },
+  { label: 'Products', hint: 'Catalog management', icon: '📦', href: '/admin/products' },\n  { label: 'Categories', hint: 'Product organization', icon: '🗂️', href: '/admin/categories' },
   { label: 'Orders', hint: 'Order processing', icon: '🧾', href: '/admin/orders' },
   { label: 'Inventory', hint: 'Stock control', icon: '🏷️', href: '/admin/inventory' },
   { label: 'Sellers', hint: 'Marketplace vendors', icon: '🏪', href: '/admin/sellers' },
