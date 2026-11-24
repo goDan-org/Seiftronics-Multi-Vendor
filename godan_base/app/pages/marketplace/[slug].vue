@@ -23,7 +23,7 @@ async function load() {
 }
 watch(()=>route.params.slug,load);
 onMounted(load);
-watch(product,(p)=>{ if(p) useSeoMeta({title:p.name+' | goDan Marketplace',description:p.description||'Shop on goDan Marketplace'}); });
+useSeoMeta({ title: computed(() => product.value ? product.value.name + ' | goDan Marketplace' : 'Marketplace product | goDan'), description: computed(() => product.value?.description || 'Shop on goDan Marketplace') });
 </script>
 <template>
   <main class="container py-8">
