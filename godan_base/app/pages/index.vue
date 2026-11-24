@@ -33,6 +33,16 @@ useSeoMeta({
       <img src="/images/logoipsum-215.svg" alt="Brand 6" width="132" height="40" />
     </div>
 
+    <section class="container my-16 rounded-2xl border bg-gray-50 p-6 md:p-10">
+      <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div class="max-w-2xl">
+          <p class="text-sm font-semibold uppercase tracking-wide text-primary">goDan Marketplace</p>
+          <h2 class="mt-2 text-2xl font-bold md:text-3xl">Shop products from independent sellers</h2>
+          <p class="mt-3 text-gray-600">Explore seller-listed products, discover new finds, and support local businesses.</p>
+        </div>
+        <NuxtLink to="/marketplace" class="inline-flex shrink-0 rounded-lg bg-primary px-6 py-3 font-semibold text-white">Explore marketplace</NuxtLink>
+      </div>
+    </section>
     <section class="container my-16">
       <div class="flex items-end justify-between">
         <h2 class="text-lg font-semibold md:text-2xl">{{ $t('shop.shopByCategory') }}</h2>
