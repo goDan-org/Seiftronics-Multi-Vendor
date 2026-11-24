@@ -39,6 +39,7 @@ begin
  if not public.has_admin_permission('finance.write') then raise exception 'Finance permission required'; end if;
  select * into v_row from public.marketplace_payout_requests where id=p_request_id for update;
  if not found then raise exception 'Payout request not found'; end if;
+ v_prev := v_row.status;
  case p_action
   when 'approve' then
    if v_row.status <> 'requested' then raise exception 'Only requested payouts can be approved'; end if;
@@ -65,7 +66,7 @@ begin
      updated_at=now(), processed_at=case when v_next='paid' then now() else processed_at end
  where id=p_request_id returning * into v_row;
  insert into public.marketplace_payout_audit(payout_request_id,actor_id,action,previous_status,new_status,note,payment_reference)
- values(p_request_id,v_actor,p_action,(select status from public.marketplace_payout_requests where id=p_request_id),v_next,nullif(trim(p_note),''),nullif(trim(p_payment_reference),''));
+ values(p_request_id,v_actor,p_action,v_prev,v_next,nullif(trim(p_note),''),nullif(trim(p_payment_reference),''));
  return v_row;
 end;
 $$;
