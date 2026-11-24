@@ -28,6 +28,7 @@ const sections = [
   { label: 'Products', hint: 'Catalog management', icon: '📦', href: '/admin/products' },
   { label: 'Orders', hint: 'Order processing', icon: '🧾', href: '/admin/orders' },
   { label: 'Inventory', hint: 'Stock control', icon: '🏷️', href: '/admin/inventory' },
+  { label: 'Seller applications', hint: 'Review and approve seller requests', icon: '📝', href: '/admin/seller-applications' },
   { label: 'Sellers', hint: 'Marketplace vendors', icon: '🏪', href: '/admin/sellers' },
   { label: 'Customers', hint: 'Customer accounts', icon: '👥', href: '/admin/customers' },
   { label: 'Payments', hint: 'Payment monitoring', icon: '💳', href: '/admin/payments' },
