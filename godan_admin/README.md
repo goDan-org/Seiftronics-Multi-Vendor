@@ -36,7 +36,7 @@ This is a privileged operation. Never expose admin role assignment to a public s
 - Paystack transaction status is monitored here but remains controlled by verified server-side payment flows/webhooks.
 - Orders are read-only in this initial admin UI.
 - Stock adjustments are done through `admin_adjust_stock()`, which checks admin status, locks the product row, prevents negative stock, and records before/after quantity, signed delta, reason, and actor.
-- The current product form edits stock directly. Use the inventory adjustment page for operational stock changes; stock edits in the product form should be replaced with an adjustment RPC in a follow-up before production.
+- Product creation starts at zero stock. Use the inventory adjustment page to add or remove stock; every adjustment is recorded with before/after values, actor, reason, and timestamp.
 
 ## Verification status
 Code has been committed to the development branch, but local build/type-check, migration application, Supabase policy testing, and checkout/webhook end-to-end tests have not been run. Do not deploy this branch to production until these checks pass.
