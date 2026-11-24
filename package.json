@@ -6,7 +6,7 @@
     "build": "nuxt build",
     "prebuild:cloudflare": "npm run graphql:codegen",
     "build:cloudflare": "NITRO_PRESET=cloudflare-pages nuxt build",
-    "deploy:cloudflare:pages": "npm run build:cloudflare && npx wrangler pages deploy dist --project-name=godan-marketplace",
+    "deploy:cloudflare:pages": "npm run build:cloudflare && npx wrangler pages deploy dist --project-name=godan-shop",
     "deploy:cloudflare:worker": "npx wrangler deploy --config wrangler.worker.toml",
     "prebuild": "npm run graphql:codegen",
     "graphql:codegen": "graphql-codegen --config codegen.ts",

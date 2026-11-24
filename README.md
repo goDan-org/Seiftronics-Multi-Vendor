@@ -87,7 +87,7 @@ The production storefront domain will be **https://godan.co.ke**. The Pages site
 #### 1. Connect the repository to Cloudflare Pages
 
 1. Add `godan.co.ke` to Cloudflare and point its nameservers to Cloudflare.
-2. In **Workers & Pages**, create a Pages project named `godan-marketplace` and connect this GitHub repository. Set the production branch to `main`.
+2. In **Workers & Pages**, create a Pages project named `godan-shop` and connect this GitHub repository. Set the production branch to `main`.
 3. Use the repository root as the project root, `npm run build:cloudflare` as the build command, and `dist` as the build output directory.
 4. Add all required build environment variables below in **Settings → Environment variables** for production (and preview if needed) before the first build. Cloudflare runs `npm ci` (including Nuxt's `postinstall`) before the build command, and this project requires `GQL_HOST` and `NUXT_IMAGE_DOMAINS` during `nuxt prepare`.
 5. Deploy, then open the Pages project’s **Custom domains** settings and add `godan.co.ke`. Add `www.godan.co.ke` too only if you want to serve that hostname.
