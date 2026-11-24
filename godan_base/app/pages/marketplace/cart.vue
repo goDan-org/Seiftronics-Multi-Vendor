@@ -8,7 +8,7 @@ useSeoMeta({ title: 'Marketplace Cart | goDan', description: 'Review your goDan 
 <template>
   <main class="container mx-auto my-10 px-4">
     <h1 class="mb-8 text-3xl font-bold">Marketplace cart</h1>
-    <div v-if="items.value.length" class="grid gap-8 lg:grid-cols-[1fr_320px]">
+    <div v-if="items.length" class="grid gap-8 lg:grid-cols-[1fr_320px]">
       <section class="space-y-4">
         <article v-for="item in cart.items" :key="item.productId" class="flex gap-4 rounded-xl border p-4">
           <NuxtLink :to="'/marketplace/'+item.slug" class="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-100">
@@ -30,8 +30,8 @@ useSeoMeta({ title: 'Marketplace Cart | goDan', description: 'Review your goDan 
       </section>
       <aside class="h-fit rounded-xl border p-6">
         <h2 class="text-lg font-semibold">Order summary</h2>
-        <div class="mt-4 flex justify-between"><span>Items ({{ count.value }})</span><span>{{ formatPrice(subtotal.value) }}</span></div>
-        <div class="mt-3 flex justify-between border-t pt-4 text-lg font-bold"><span>Subtotal</span><span>{{ formatPrice(cart.subtotal.value) }}</span></div>
+        <div class="mt-4 flex justify-between"><span>Items ({{ count }})</span><span>{{ formatPrice(subtotal) }}</span></div>
+        <div class="mt-3 flex justify-between border-t pt-4 text-lg font-bold"><span>Subtotal</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
         <p class="mt-2 text-sm text-gray-500">Shipping and final stock confirmation will be calculated at checkout.</p>
         <NuxtLink to="/marketplace/checkout" class="mt-5 block rounded-lg bg-primary px-4 py-3 text-center font-semibold text-white">Continue to checkout</NuxtLink>
         <NuxtLink to="/marketplace" class="mt-3 block text-center text-sm underline">Continue shopping</NuxtLink>
