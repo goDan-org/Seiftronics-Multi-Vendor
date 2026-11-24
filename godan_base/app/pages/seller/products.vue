@@ -216,6 +216,7 @@ onMounted(loadProducts);
               <div class="flex items-start gap-3"><img v-if="productThumbs[product.id]" :src="productThumbs[product.id]" :alt="product.name" class="h-16 w-16 rounded-lg object-cover" /><div><h3 class="font-semibold">{{ product.name }}</h3>
               <p class="mt-1 text-sm text-gray-600">KES {{ Number(product.price).toLocaleString() }} · Stock: {{ product.stock }}</p>
               <p class="mt-1 text-xs capitalize text-gray-500">Status: {{ product.status }}</p>
+              </div>
             </div>
             <div class="flex gap-2">
               <button type="button" @click="editProduct(product)" class="rounded-lg border px-3 py-2 text-sm">Edit</button>
