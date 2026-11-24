@@ -62,6 +62,7 @@ const sections = [
   { label: 'Seller payouts', hint: 'Review payout requests and payment audit trail', icon: '💸', href: '/admin/payouts' },
   { label: 'Financial reconciliation', hint: 'Check seller ledger arithmetic and payout balances', icon: '🧮', href: '/admin/reconciliation' },
   { label: 'Payment ledger integrity', hint: 'Detect missing seller earnings and payment-ledger mismatches', icon: '🔍', href: '/admin/integrity' },
+  { label: 'Refund monitoring', hint: 'Track refund statuses and finance audit events', icon: '↩️', href: '/admin/refunds' },
 ];
 </script>
 
