@@ -3,6 +3,8 @@ type MarketProduct = { id:string; name:string; slug:string; description:string|n
 type ProductImage = { id:string; storage_path:string; alt_text:string|null; sort_order:number; url:string };
 const route = useRoute();
 const supabase = useNuxtApp().$supabase as any;
+const marketplaceCart = useMarketplaceCart();
+const addedToCart = ref(false);
 const loading = ref(true);
 const product = ref<MarketProduct|null>(null);
 const images = ref<ProductImage[]>([]);
@@ -46,7 +48,9 @@ useSeoMeta({ title: computed(() => product.value ? product.value.name + ' | goDa
         <p class="mt-4 text-sm" :class="product.stock>0?'text-green-700':'text-red-700'">{{ product.stock>0?product.stock+' available':'Out of stock' }}</p>
         <div class="prose mt-6 max-w-none whitespace-pre-line text-gray-700">{{ product.description || 'No product description has been provided.' }}</div>
         <div class="mt-8 rounded-xl border bg-gray-50 p-4"><p class="font-medium">Marketplace item</p><p class="mt-1 text-sm text-gray-600">Product is listed by an independent goDan seller. Checkout and seller contact features will be connected in the next marketplace release.</p></div>
-        <NuxtLink to="/marketplace" class="mt-6 inline-flex rounded-lg border px-5 py-3 font-medium">Continue browsing</NuxtLink>
+        <button type="button" :disabled="product.stock < 1" @click="marketplaceCart.add({ productId: product.id, slug: product.slug, name: product.name, price: Number(product.price), image: images[0]?.url }, 1); addedToCart = true" class="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{{ product.stock > 0 ? 'Add to marketplace cart' : 'Out of stock' }}</button>
+        <p v-if="addedToCart" class="mt-3 text-sm text-green-700">Added to cart.</p>
+        <NuxtLink to="/marketplace/cart" class="ml-3 mt-6 inline-flex rounded-lg border px-5 py-3 font-medium">View cart</NuxtLink>
       </section>
     </div>
   </main>
