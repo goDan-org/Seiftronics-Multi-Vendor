@@ -59,6 +59,8 @@ const sections = [
   { label: 'Sellers', hint: 'Marketplace vendors', icon: '🏪', href: '/admin/sellers' },
   { label: 'Customers', hint: 'Customer accounts', icon: '👥', href: '/admin/customers' },
   { label: 'Payments', hint: 'Payment monitoring', icon: '💳', href: '/admin/payments' },
+  { label: 'Seller payouts', hint: 'Review payout requests and payment audit trail', icon: '💸', href: '/admin/payouts' },
+  { label: 'Financial reconciliation', hint: 'Check seller ledger arithmetic and payout balances', icon: '🧮', href: '/admin/reconciliation' },
 ];
 </script>
 
