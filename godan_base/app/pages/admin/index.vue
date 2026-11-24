@@ -3,7 +3,7 @@ definePageMeta({ layout: false });
 const supabase = useNuxtApp().$supabase;
 const checking = ref(true);
 const allowed = ref(false);
-const errorMessage = ref('');
+const errorMessage = ref('');\nconst metrics = ref({ products: 0, lowStock: 0, orders: 0, pendingOrders: 0, paidRevenue: 0 });\nconst loadingMetrics = ref(false);\nasync function loadMetrics() {\n  if (!supabase) return;\n  loadingMetrics.value = true;\n  const [products, orders, payments] = await Promise.all([\n    supabase.from('products').select('id,stock,status'),\n    supabase.from('orders').select('id,status'),\n    supabase.from('payments').select('amount,status').eq('status','success'),\n  ]);\n  if (products.error) errorMessage.value = products.error.message;\n  else { const rows=products.data||[]; metrics.value.products=rows.length; metrics.value.lowStock=rows.filter((p:any)=>p.status==='active' && p.stock<=5).length; }\n  if (orders.error) errorMessage.value ||= orders.error.message;\n  else { const rows=orders.data||[]; metrics.value.orders=rows.length; metrics.value.pendingOrders=rows.filter((o:any)=>o.status==='pending').length; }\n  if (payments.error) errorMessage.value ||= payments.error.message;\n  else metrics.value.paidRevenue=(payments.data||[]).reduce((sum:number,p:any)=>sum+Number(p.amount||0),0);\n  loadingMetrics.value=false;\n}
 
 onMounted(async () => {
   if (!supabase) {
