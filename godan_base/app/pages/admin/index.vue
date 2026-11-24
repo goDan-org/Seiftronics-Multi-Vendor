@@ -16,7 +16,7 @@ onMounted(async () => {
     await navigateTo('/my-account');
     return;
   }
-  const { data, error } = await supabase.rpc('is_admin');
+  const { data, error } = await supabase.rpc('is_godan_admin');
   if (error) {
     errorMessage.value = 'Unable to verify admin access. Please contact the site administrator.';
   } else {
