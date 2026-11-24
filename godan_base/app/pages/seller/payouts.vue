@@ -10,7 +10,7 @@ const amount=ref(''), method=ref('mobile_money'), destination=ref(''), note=ref(
 const currency=(value:number,code='KES')=>new Intl.NumberFormat('en-KE',{style:'currency',currency:code}).format(Number(value||0));
 const currencyCode=computed(()=>ledger.value.find(r=>r.status==='available')?.currency||requests.value[0]?.currency||'KES');
 const available=computed(()=>ledger.value.filter(r=>r.status==='available'&&r.currency===currencyCode.value).reduce((sum,r)=>sum+Number(r.seller_net_amount||0),0));
-const reserved=computed(()=>requests.value.filter(r=>r.currency===currencyCode.value&&['requested','approved','processing'].includes(r.status)).reduce((sum,r)=>sum+Number(r.amount||0),0));
+const reserved=computed(()=>requests.value.filter(r=>r.currency===currencyCode.value&&['requested','approved','processing','paid'].includes(r.status)).reduce((sum,r)=>sum+Number(r.amount||0),0));
 const freeBalance=computed(()=>Math.max(0,available.value-reserved.value));
 const statuses:Record<string,string>={requested:'bg-amber-100 text-amber-800',approved:'bg-blue-100 text-blue-800',processing:'bg-violet-100 text-violet-800',paid:'bg-emerald-100 text-emerald-800',rejected:'bg-red-100 text-red-800',cancelled:'bg-gray-100 text-gray-700'};
 async function load(){
