@@ -1,14 +1,14 @@
 <script setup lang="ts">
-const cart = useMarketplaceCart();
+const { items, subtotal, count, initialize, setQuantity, remove, clear } = useMarketplaceCart();
 const formatPrice = (price:number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(price);
-onMounted(cart.initialize);
+onMounted(initialize);
 useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Review your marketplace order before payment.' });
 </script>
 
 <template>
   <main class="container mx-auto my-10 max-w-3xl px-4">
     <h1 class="mb-6 text-3xl font-bold">Marketplace checkout</h1>
-    <div v-if="!cart.items.length" class="rounded-xl border p-8 text-center">
+    <div v-if="!items.value.length" class="rounded-xl border p-8 text-center">
       <p>Your cart is empty.</p><NuxtLink to="/marketplace" class="mt-4 inline-block underline">Browse marketplace</NuxtLink>
     </div>
     <div v-else class="space-y-6">
@@ -19,7 +19,7 @@ useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Review your ma
             <span>{{ item.name }} × {{ item.quantity }}</span><strong>{{ formatPrice(item.price * item.quantity) }}</strong>
           </li>
         </ul>
-        <div class="mt-4 flex justify-between border-t pt-4 text-xl font-bold"><span>Subtotal</span><span>{{ formatPrice(cart.subtotal.value) }}</span></div>
+        <div class="mt-4 flex justify-between border-t pt-4 text-xl font-bold"><span>Subtotal</span><span>{{ formatPrice(subtotal.value) }}</span></div>
         <p class="mt-2 text-sm text-gray-500">Shipping will be confirmed before payment.</p>
       </section>
       <section class="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
