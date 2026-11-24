@@ -18,4 +18,4 @@ Never put the service-role key or Paystack secret in client-side code or a `NUXT
 6. Server verifies the transaction with Paystack, compares reference/currency/amount to the stored payment, and calls the database completion RPC.
 
 ## Deployment
-Configure the environment variables in the deployment host. Use Paystack test keys first. Confirm the public site URL is correct so the callback URL is built correctly. This milestone does not include a Paystack webhook; callback verification is server-to-server, and webhook reconciliation must be added before production launch.
+Configure the environment variables in the deployment host. Use Paystack test keys first. Confirm the public site URL is correct so the callback URL is built correctly. Paystack webhook reconciliation is also implemented at `POST /api/webhooks/paystack`. Configure that URL in Paystack dashboard. The webhook validates the HMAC-SHA512 signature, then independently verifies the transaction with Paystack and checks reference, currency and amount before confirming the order.
