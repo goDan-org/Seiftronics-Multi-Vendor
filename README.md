@@ -90,7 +90,7 @@ The Deploy button can create the Worker from the `workers/` directory. After dep
    npx wrangler pages project create godan-shop --production-branch main
    ```
 
-2. Add these values in **Workers & Pages → godan-shop → Settings → Environment variables** for both Production and Preview:
+2. Before deploying, add these values in **Workers & Pages → godan-shop → Settings → Variables and Secrets** for both Production and Preview. These must be available to the Pages build as well as the deployed Worker:
 
    | Variable | Value |
    | --- | --- |
@@ -100,7 +100,9 @@ The Deploy button can create the Worker from the `workers/` directory. After dep
    | `NUXT_PUBLIC_SITE_URL` | `https://godan.co.ke` |
    | `NUXT_PUBLIC_AUTH_PROVIDERS` | Optional OAuth providers, e.g. `google,facebook` |
 
-3. This repository's Pages command builds locally and then uploads the output. Put the same production `NUXT_PUBLIC_*` values in your ignored local `.env` before deploying, so they are available during the build.
+   The build log should list the configured values, not say `Build environment variables: (none found)`. Without the Supabase URL and anon key, server rendering cannot connect to the catalog and the storefront will fail.
+
+3. This repository's Pages command builds locally and then uploads the output. Put the same production `NUXT_PUBLIC_*` values in your ignored local `.env` before running it, so they are available during the build.
 
 4. Deploy from the repository root:
 
