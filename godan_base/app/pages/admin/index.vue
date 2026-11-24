@@ -34,6 +34,7 @@ const sections = [
   { label: 'Payments', hint: 'Payment monitoring', icon: '💳', href: '/admin/payments' },
   { label: 'Seller payouts', hint: 'Review payout requests and payment audit trail', icon: '💸', href: '/admin/payouts' },
   { label: 'Financial reconciliation', hint: 'Check seller ledger arithmetic and payout balances', icon: '🧮', href: '/admin/reconciliation' },
+  { label: 'Payment ledger integrity', hint: 'Find paid orders missing earnings and ledger mismatches', icon: '🔍', href: '/admin/integrity' },
 ];
 </script>
 
