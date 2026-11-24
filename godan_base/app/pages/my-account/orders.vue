@@ -8,7 +8,7 @@ type Payment = { order_id: string; status: string; provider: string; provider_re
 type Shipment = { order_id: string; seller_id: string; status: string; shipping_carrier: string | null; tracking_number: string | null; updated_at: string };
 const supabase = useNuxtApp().$supabase as any;
 const loading = ref(true), errorMessage = ref('');
-const orders = ref<Order[]>([]), items = ref<Item[]>([]), payments = ref<Payment[]>([]), shipments = ref<Shipment[]>([];
+const orders = ref<Order[]>([]), items = ref<Item[]>([]), payments = ref<Payment[]>([]), shipments = ref<Shipment[]>([]);
 const filter = ref('all');
 const currency = (amount:number, code='KES') => new Intl.NumberFormat('en-KE',{style:'currency',currency:code}).format(Number(amount||0));
 const filteredOrders = computed(()=>filter.value==='all'?orders.value:orders.value.filter(o=>o.status===filter.value));
