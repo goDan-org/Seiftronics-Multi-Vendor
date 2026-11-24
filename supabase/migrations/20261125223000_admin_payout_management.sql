@@ -33,6 +33,7 @@ as $$
 declare
  v_actor uuid := auth.uid();
  v_row public.marketplace_payout_requests%rowtype;
+ v_prev text;
  v_next text;
 begin
  if v_actor is null then raise exception 'Authentication required'; end if;
