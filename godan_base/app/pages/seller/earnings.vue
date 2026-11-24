@@ -61,7 +61,7 @@ onMounted(load);
 <main class="mx-auto max-w-6xl px-4 py-8">
   <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
     <div><p class="text-sm font-semibold uppercase tracking-wide text-primary">Seller portal</p><h1 class="mt-1 text-3xl font-bold">Earnings</h1><p class="mt-2 text-gray-600">Your sales, commission deductions, and seller balance from the marketplace ledger.</p></div>
-    <div class="flex gap-2"><NuxtLink to="/seller/orders" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50">Orders</NuxtLink><button @click="load" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50" :disabled="loading">Refresh</button></div>
+    <div class="flex gap-2"><NuxtLink to="/seller/orders" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50">Orders</NuxtLink><NuxtLink to="/seller/payouts" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50">Payouts</NuxtLink><button @click="load" class="rounded-lg border px-4 py-2 font-medium hover:bg-gray-50" :disabled="loading">Refresh</button></div>
   </header>
   <div v-if="loading" class="rounded-xl border p-8 text-gray-500">Loading earnings…</div>
   <div v-else-if="!allowed" class="rounded-xl border bg-gray-50 p-6"><h2 class="text-lg font-semibold">Seller access required</h2><p class="mt-2 text-sm text-gray-600">Earnings are available to approved sellers only.</p><NuxtLink to="/sell" class="mt-4 inline-flex rounded-lg bg-primary px-4 py-2 text-white">Apply to sell</NuxtLink></div>
