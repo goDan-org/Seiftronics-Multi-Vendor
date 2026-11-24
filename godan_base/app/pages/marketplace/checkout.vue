@@ -15,7 +15,7 @@ useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Review your ma
       <section class="rounded-xl border p-5">
         <h2 class="text-lg font-semibold">Order review</h2>
         <ul class="mt-4 divide-y">
-          <li v-for="item in cart.items" :key="item.productId" class="flex justify-between gap-3 py-3">
+          <li v-for="item in items" :key="item.productId" class="flex justify-between gap-3 py-3">
             <span>{{ item.name }} × {{ item.quantity }}</span><strong>{{ formatPrice(item.price * item.quantity) }}</strong>
           </li>
         </ul>

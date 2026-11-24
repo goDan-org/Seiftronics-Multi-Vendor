@@ -92,6 +92,8 @@ export default defineNuxtConfig({
   css: [resolve('./app/assets/css/main.css')],
 
   runtimeConfig: {
+    supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || '',
     public: {
       PRIMARY_COLOR: process.env.PRIMARY_COLOR || '#7f54b2',
       PRODUCTS_PER_PAGE: Number(process.env.NUXT_PUBLIC_PRODUCTS_PER_PAGE) || 24,
