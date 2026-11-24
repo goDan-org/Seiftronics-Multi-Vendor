@@ -1,10 +1,12 @@
 ![full](https://user-images.githubusercontent.com/5116925/218879668-f4c1f9fd-bef4-44b0-bc7f-e87d994aa3a1.png)
 
-# Next Generation Front-End for WooCommerce
+# GoDan Marketplace
+
+GoDan is a Kenyan online marketplace built on the WooNuxt storefront. Its production domain will be **[godan.co.ke](https://godan.co.ke)**. The project includes a Supabase marketplace schema and a Cloudflare Worker for Paystack payment requests.
 
 ## Introduction
 
-WooNuxt is a modern, fast, and SEO-friendly front-end for WooCommerce. Built on Nuxt 4 and WPGraphQL, it supports both fully static deployment and hybrid ISR rendering for large catalogs. It is fully customizable and can be extended with custom components and modules. You can see a live demo below.
+The storefront is based on WooNuxt, a modern, fast, and SEO-friendly front-end built on Nuxt 4. It supports both fully static deployment and hybrid ISR rendering for large catalogs. You can see the upstream live demo below.
 
 The primary live demo is [demo.woonuxt.com](https://demo.woonuxt.com/).
 
@@ -25,7 +27,7 @@ You can find some common errors and how to fix them [here](https://woonuxt.com/f
 - Install the [Settings for WooNuxt](https://wordpress.org/plugins/settings-for-woonuxt/) plugin from the WordPress plugin directory (**Plugins > Add New**, search for "Settings for WooNuxt").
 - Activate it, then go to **Settings > WooNuxt** to install the required plugins and configure your storefront. This will install all the required plugins for WooNuxt, add some useful fields to the WPGraphQL schema, and automatically retrieve the WooCommerce payment gateway settings for [Stripe](https://wordpress.org/plugins/woocommerce-gateway-stripe/) and [PayPal](https://woo.com/document/paypal-standard/).
 - Once the plugin is activated you are ready to deploy WooNuxt on whatever hosting you like or click one of the fast deploy buttons below.
-- Once the plugin is activated, configure `GQL_HOST` and `NUXT_IMAGE_DOMAINS`. Check out the `.env.example` file for details.
+- Configure the environment variables in `.env.example`. `GQL_HOST` is still required by the existing WooNuxt GraphQL client and code generation.
 
 [![button](https://user-images.githubusercontent.com/5116925/218880214-a16287a7-fd8c-4299-9e65-0871136f0771.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/scottyzen/woonuxt) [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fscottyzen%2Fwoonuxt&repository-name=WooNuxt&env=GQL_HOST,NUXT_IMAGE_DOMAINS)
 
@@ -35,11 +37,11 @@ Copy WooNuxt into your Git account and deploy the storefront on your own [Deplo]
 
 [![Deploy on Deplo](https://deplo.build/button.svg)](https://deplo.build/deploy?repo=https://github.com/scottyzen/woonuxt)
 
-Requires Deplo 0.8.2 or later. Complete the WordPress setup above and set `GQL_HOST` and `NUXT_IMAGE_DOMAINS` in Deplo before deploying. See [`.env.example`](./.env.example) for the storefront settings and the [deploy button guide](https://deplo.build/docs/guides/deploy/deploy-button) for the button flow.
+Requires Deplo 0.8.2 or later. Complete the WordPress setup above and set the variables in [`.env.example`](./.env.example) before deploying. See the [deploy button guide](https://deplo.build/docs/guides/deploy/deploy-button) for the button flow.
 
 ### Local development
 
-Run all project commands from the repository root. Create `.env` from `.env.example`, set `GQL_HOST` and `NUXT_IMAGE_DOMAINS`, then run:
+Run all project commands from the repository root. Create `.env` from `.env.example`, set `GQL_HOST` and the Supabase storefront settings, then run:
 
 ```bash
 npm install
@@ -48,12 +50,12 @@ npm run dev
 
 `npm run dev` binds to localhost only. Use `npm run dev:host` to expose the dev server on your network (for example to test on a phone); Nuxt warns in that mode because the dev server has no authentication.
 
-`woonuxt_base/` is the parent Nuxt layer that provides WooNuxt's storefront; it is not a separately runnable package. Add custom pages, components, and configuration in the root project as a child layer.
+`godan_base/` is the parent Nuxt layer that provides the storefront; it is not a separately runnable package. Add custom pages, components, and configuration in the root project as a child layer.
 
 ## Updating a fork
 
 Keep store-specific customizations in the root child layer, not in
-`woonuxt_base/`. For example, copy a base component into the equivalent path
+`godan_base/`. For example, copy a base component into the equivalent path
 under `app/` before changing it. This keeps your overrides separate from
 WooNuxt updates.
 
@@ -78,17 +80,33 @@ Replace `<release-tag>` with a version from the [WooNuxt releases](https://githu
 
 Netlify uses a static Nuxt build and Netlify Image CDN. Vercel uses Nitro's Vercel server preset so Vercel Image Optimization and WooNuxt's ISR route rules run at request time. Publishing the `dist` folder instead of `.output/public` for a static build serves prerendered HTML without Nuxt's hashed `/_nuxt` JS/CSS bundle — the deploy loads a blank/broken page.
 
+### GoDan on Cloudflare
+
+The production storefront domain will be **https://godan.co.ke**. Deploy the site to the `godan-marketplace` Cloudflare Pages project, then add `godan.co.ke` as a custom domain in that project's settings. Set the Pages build environment variables listed below before deploying.
+
+```bash
+npm run deploy:cloudflare:pages
+npm run deploy:cloudflare:worker
+```
+
+Configure `NUXT_PUBLIC_API_BASE` with the deployed `godan-api` Worker URL. Set the Worker variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PAYSTACK_CALLBACK_URL`, and `WORKER_ALLOWED_ORIGIN` (use `https://godan.co.ke` for the allowed origin). Store `SUPABASE_SERVICE_ROLE_KEY` and `PAYSTACK_SECRET_KEY` as Cloudflare Worker secrets:
+
+```bash
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put PAYSTACK_SECRET_KEY
+```
+
 ### Netlify
 
 1. Import the repository as a new Netlify site.
 2. Confirm `netlify.toml` build command is `NUXT_IMAGE_PROVIDER=netlify NITRO_PRESET=static npm run generate` and publish directory is `.output/public` (don't override these in the dashboard).
-3. Set `GQL_HOST` and `NUXT_IMAGE_DOMAINS` in **Site configuration → Environment variables**.
+3. Set the required storefront environment variables in **Site configuration → Environment variables**.
 4. Deploy.
 
 ### Vercel
 
 1. Import the repository as a Vercel project. Nuxt is detected automatically.
-2. Set `GQL_HOST` and `NUXT_IMAGE_DOMAINS` in **Settings → Environment Variables**.
+2. Set the required storefront environment variables in **Settings → Environment Variables**.
 3. Do not override the build command or output directory in the Vercel dashboard; `vercel.json` builds with `NUXT_IMAGE_PROVIDER=vercel NITRO_PRESET=vercel npm run build` and emits Vercel's server/function output.
 4. Deploy.
 
@@ -127,24 +145,24 @@ The default flow is:
 - Returning or logged-in user: WooNuxt detects existing auth/session cookies and makes a small immediate `getCartSummary` request so the avatar and cart badge can appear quickly.
 - Full cart accuracy: the full `getCart` request is loaded only when the customer needs it, such as opening the cart drawer, visiting cart/checkout/account routes, or changing cart contents.
 
-This is controlled by `storeSettings.initStoreOnUserActionToReduceServerLoad` in `woonuxt_base/app/app.config.ts`. Keep it enabled for high-traffic storefronts. Disable it if your store prefers immediate full cart hydration over reducing backend calls.
+This is controlled by `storeSettings.initStoreOnUserActionToReduceServerLoad` in `godan_base/app/app.config.ts`. Keep it enabled for high-traffic storefronts. Disable it if your store prefers immediate full cart hydration over reducing backend calls.
 
 ## How to customize & extend WooNuxt 🎨
 
 WooNuxt now uses the Nuxt layers feature to make it easy to customize any part of WooNuxt just like you would with a WordPress theme with its child theme.
 
-Example: create `app/pages/contact.vue` to override the default contact page that comes with WooNuxt. You can do this with any page or component. Think of the `woonuxt_base` folder as the parent theme and the root folder as the child theme.
+Example: create `app/pages/contact.vue` to override the default contact page that comes with WooNuxt. You can do this with any page or component. Think of the `godan_base` folder as the parent theme and the root folder as the child theme.
 
 Here is a [branch](https://github.com/scottyzen/woonuxt/tree/myshop) with an example of some basic customizations:
 And here is the live demo of the customized WooNuxt site: [My Shop](https://myshop.woonuxt.com/).
 
 ### Nuxt layer customization example
 
-The root project is the child layer, and `woonuxt_base/` is the parent layer. In `nuxt.config.ts` you should use a single `extends` property with an array of parent layers.
+The root project is the child layer, and `godan_base/` is the parent layer. In `nuxt.config.ts` you should use a single `extends` property with an array of parent layers.
 
 ```ts
 export default defineNuxtConfig({
-  extends: ['./woonuxt_base'],
+  extends: ['./godan_base'],
 });
 ```
 
@@ -152,7 +170,7 @@ If you do have an extra custom layer folder, add it in the same array:
 
 ```ts
 export default defineNuxtConfig({
-  extends: ['./woonuxt_base', './my_theme'],
+  extends: ['./godan_base', './my_theme'],
 });
 ```
 
@@ -160,8 +178,8 @@ Do not add `extends:` twice in the same config file. A duplicate key will overwr
 
 To override base files, add a file with the same public name to your root app. For example:
 
-- `woonuxt_base/app/components/productElements/ProductCard.vue` → `app/components/ProductCard.vue`
-- `woonuxt_base/app/pages/contact.vue` → `app/pages/contact.vue`
+- `godan_base/app/components/productElements/ProductCard.vue` → `app/components/ProductCard.vue`
+- `godan_base/app/pages/contact.vue` → `app/pages/contact.vue`
 
 ### PWA configuration and extension
 
@@ -169,9 +187,9 @@ WooNuxt includes `@vite-pwa/nuxt` in the base layer by default, with a service w
 
 Default behavior:
 
-- PWA module is enabled in `woonuxt_base/nuxt.config.ts`.
-- Manifest and service-worker defaults are configured in `woonuxt_base/nuxt.config.ts`.
-- `<NuxtPwaManifest />` is mounted in `woonuxt_base/app/app.vue`.
+- PWA module is enabled in `godan_base/nuxt.config.ts`.
+- Manifest and service-worker defaults are configured in `godan_base/nuxt.config.ts`.
+- `<NuxtPwaManifest />` is mounted in `godan_base/app/app.vue`.
 - The service worker precaches `logo.svg` and `apple-touch-icon.png` from the generated public directory, including child-layer overrides.
 - Unmatched precache globs produce warnings rather than build errors because Nuxt payload files are not generated for every deployment preset. Set `workbox.globStrict` to `true` to enforce strict matching.
 
@@ -181,7 +199,7 @@ To extend or override PWA behavior in your child layer, add a `pwa` block in you
 
 ```ts
 export default defineNuxtConfig({
-  extends: ['./woonuxt_base'],
+  extends: ['./godan_base'],
   pwa: {
     manifest: {
       name: 'My Store',
@@ -256,11 +274,13 @@ Location Hooks are documented in the project docs — see the quick guide and ex
 
 ### Environment Variables
 
-- `GQL_HOST` - The GraphQL endpoint for your WordPress site, for example `https://wp.example.com/graphql`.
-- `NUXT_IMAGE_DOMAINS` - The WordPress/CDN hostnames used for optimized images, for example `wp.example.com,cdn.example.com`.
+- `GQL_HOST` - The WordPress GraphQL endpoint used by the remaining WooNuxt client and code generation, for example `https://wp.example.com/graphql`.
+- `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase project URL and public anon key.
+- `NUXT_PUBLIC_API_BASE` - Base URL for the deployed `godan-api` Worker.
+- `APP_HOST` - Optional GraphQL request origin. Set to `https://godan.co.ke` in production if the GraphQL backend requires the storefront origin.
 - `NUXT_IMAGE_PROVIDER` - Optional override. Defaults to Nuxt Image's portable `none` provider. Netlify and Vercel set their native providers through the committed build configuration; self-hosted Nuxt servers can opt into `ipx`.
 
-The WooNuxt Settings plugin automatically provides the remaining storefront settings through GraphQL. `APP_HOST` is optional and only needed when your deployed storefront uses a different origin from WordPress; otherwise it is derived from `GQL_HOST`.
+For Cloudflare Worker configuration, see the GoDan deployment section above. Never expose the Supabase service-role key or Paystack secret key in the storefront environment.
 
 &nbsp;
 
@@ -272,7 +292,7 @@ This keeps the existing `.gql` files, generated operation types, and imperative 
 
 Code generation loads the root `.env` file before Nuxt starts; exported deployment variables take precedence. `GQL_HOST` is required for code generation.
 
-The SDK is regenerated automatically before `dev`, `dev:ssl`, `build`, `generate`, and `typecheck`, using the configured `GQL_HOST`. Put custom operations and fragments in `app/queries/` (including subfolders); Codegen automatically finds every `app/queries/**/*.gql` file in the project and its Nuxt layers, so you never need to edit `codegen.ts` when adding a query. The generated `woonuxt_base/app/gql/default.ts` is ignored because it reflects each storefront's backend. Run `npm run graphql:codegen` directly when editing `.gql` files and you want immediate type updates without restarting Nuxt. Installation intentionally does not run codegen, so dependency installation stays independent of backend availability.
+The SDK is regenerated automatically before `dev`, `dev:ssl`, `build`, `generate`, and `typecheck`, using the configured `GQL_HOST`. Put custom operations and fragments in `app/queries/` (including subfolders); Codegen automatically finds every `app/queries/**/*.gql` file in the project and its Nuxt layers, so you never need to edit `codegen.ts` when adding a query. The generated `godan_base/app/gql/default.ts` is ignored because it reflects each storefront's backend. Run `npm run graphql:codegen` directly when editing `.gql` files and you want immediate type updates without restarting Nuxt. Installation intentionally does not run codegen, so dependency installation stays independent of backend availability.
 
 &nbsp;
 

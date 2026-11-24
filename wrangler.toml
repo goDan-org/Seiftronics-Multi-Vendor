@@ -1,0 +1,9 @@
+name = "godan-api"
+main = "workers/paystack.ts"
+compatibility_date = "2026-11-24"
+
+[vars]
+# Set SUPABASE_URL and SUPABASE_ANON_KEY through Cloudflare secrets/dashboard.
+# Set SUPABASE_SERVICE_ROLE_KEY and PAYSTACK_SECRET_KEY as secrets:
+# npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# npx wrangler secret put PAYSTACK_SECRET_KEY

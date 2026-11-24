@@ -32,15 +32,7 @@ export default defineNuxtConfig({
     optimizeDeps: {
       // @nuxtjs/i18n imports the #components alias, which Vite's dependency scan cannot resolve
       noDiscovery: true,
-      include: [
-        '@stripe/stripe-js/pure',
-        '@vueuse/core',
-        'graphql-request',
-        'graphql-tag',
-        'reka-ui',
-        'tailwind-merge',
-        'workbox-window',
-      ],
+      include: ['@stripe/stripe-js/pure', '@vueuse/core', 'graphql-request', 'graphql-tag', 'reka-ui', 'tailwind-merge', 'workbox-window'],
     },
   },
 
@@ -110,6 +102,11 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
+      supabase: {
+        url: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
+        anonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || '',
+      },
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
       'graphql-client': {
         clients: {
           default: {
