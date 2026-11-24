@@ -1,0 +1,83 @@
+<script setup lang="ts">
+const { items, subtotal, initialize } = useMarketplaceCart();
+const supabase = useSupabase();
+const formatPrice = (price: number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(price);
+const fullName = ref('');
+const phone = ref('');
+const address = ref('');
+const city = ref('');
+const county = ref('');
+const note = ref('');
+const submitting = ref(false);
+const errorMessage = ref('');
+onMounted(initialize);
+useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Enter delivery details and pay securely.' });
+
+const pay = async () => {
+  errorMessage.value = '';
+  if (submitting.value) return;
+  if (!fullName.value.trim() || !phone.value.trim() || !address.value.trim() || !city.value.trim()) {
+    errorMessage.value = 'Please complete all required delivery details.';
+    return;
+  }
+  if (!items.value.length) {
+    errorMessage.value = 'Your cart is empty.';
+    return;
+  }
+  submitting.value = true;
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session?.access_token) {
+      await navigateTo('/my-account');
+      return;
+    }
+    const response = await $fetch<{ authorizationUrl: string }>('/api/marketplace/checkout/initialize', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+      body: {
+        items: items.value.map(({ productId, quantity }) => ({ productId, quantity })),
+        shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() },
+        customerNote: note.value.trim(),
+      },
+    });
+    window.location.assign(response.authorizationUrl);
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : 'Checkout could not be started. Please try again.';
+  } finally {
+    submitting.value = false;
+  }
+};
+</script>
+
+<template>
+  <main class="container mx-auto my-10 max-w-3xl px-4">
+    <h1 class="mb-6 text-3xl font-bold">Marketplace checkout</h1>
+    <div v-if="!items.length" class="rounded-xl border p-8 text-center">
+      <p>Your cart is empty.</p><NuxtLink to="/marketplace" class="mt-4 inline-block underline">Browse marketplace</NuxtLink>
+    </div>
+    <div v-else class="space-y-6">
+      <section class="rounded-xl border p-5">
+        <h2 class="text-lg font-semibold">Order review</h2>
+        <ul class="mt-4 divide-y">
+          <li v-for="item in items" :key="item.productId" class="flex justify-between gap-3 py-3">
+            <span>{{ item.name }} × {{ item.quantity }}</span><strong>{{ formatPrice(item.price * item.quantity) }}</strong>
+          </li>
+        </ul>
+        <div class="mt-4 flex justify-between border-t pt-4 text-xl font-bold"><span>Subtotal</span><span>{{ formatPrice(subtotal) }}</span></div>
+        <p class="mt-2 text-sm text-gray-500">Prices and stock are rechecked on the server before payment.</p>
+      </section>
+      <form class="space-y-4 rounded-xl border p-5" @submit.prevent="pay">
+        <h2 class="text-lg font-semibold">Delivery details</h2>
+        <label class="block">Full name<input v-model="fullName" autocomplete="name" required class="mt-1 block w-full rounded-md border p-3"></label>
+        <label class="block">Phone number<input v-model="phone" autocomplete="tel" required class="mt-1 block w-full rounded-md border p-3" placeholder="07xx xxx xxx"></label>
+        <label class="block">Delivery address<textarea v-model="address" autocomplete="street-address" required rows="2" class="mt-1 block w-full rounded-md border p-3"></textarea></label>
+        <label class="block">City / town<input v-model="city" autocomplete="address-level2" required class="mt-1 block w-full rounded-md border p-3"></label>
+        <label class="block">County (optional)<input v-model="county" autocomplete="address-level1" class="mt-1 block w-full rounded-md border p-3"></label>
+        <label class="block">Order note (optional)<textarea v-model="note" rows="2" class="mt-1 block w-full rounded-md border p-3"></textarea></label>
+        <p v-if="errorMessage" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ errorMessage }}</p>
+        <button type="submit" :disabled="submitting" class="w-full rounded-lg bg-purple-700 px-5 py-3 font-semibold text-white disabled:opacity-60">{{ submitting ? 'Starting secure payment…' : 'Continue to Paystack' }}</button>
+      </form>
+      <NuxtLink to="/marketplace/cart" class="inline-block text-sm underline">Back to cart</NuxtLink>
+    </div>
+  </main>
+</template>
