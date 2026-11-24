@@ -10,10 +10,6 @@ dist
 # Node dependencies
 node_modules
 
-# Generated from each developer's configured GraphQL endpoint
-woonuxt_base/app/gql/default.ts
-woonuxt_base/app/gql/schema.ts
-
 # Logs
 logs
 *.log
@@ -32,12 +28,6 @@ logs
 !.env.example
 .dev.vars
 .dev.vars.*
-!.dev.vars.example
-
-# Local Netlify folder
-.netlify
-.vercel
+!workers/.dev.vars.example
 
 *.pem
-
-woonuxt-settings

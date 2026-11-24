@@ -5,7 +5,7 @@ Thank you for contributing to GoDan.
 ## Development
 
 1. Install Node.js 22 or later and run `npm ci` from the repository root.
-2. Copy `.env.example` to `.env` and configure the Supabase storefront values. For checkout work, configure the local Worker using `.dev.vars.example`.
+2. Copy `.env.example` to `.env` and configure the Supabase storefront values. For checkout work, copy `workers/.dev.vars.example` to `workers/.dev.vars` and configure the local Worker.
 3. Apply the Supabase migration to a development project before testing database-backed features.
 4. Run `npm run dev` to start the storefront.
 

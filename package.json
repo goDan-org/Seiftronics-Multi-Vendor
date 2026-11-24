@@ -6,7 +6,7 @@
     "build": "nuxt build",
     "build:cloudflare": "NITRO_PRESET=cloudflare-pages nuxt build",
     "deploy:cloudflare:pages": "npm run build:cloudflare && npx wrangler pages deploy dist --project-name=godan-shop",
-    "deploy:cloudflare:worker": "npx wrangler deploy --config wrangler.worker.toml",
+    "deploy:cloudflare:worker": "npx wrangler deploy --config workers/wrangler.toml --keep-vars",
     "dev": "nuxt dev",
     "dev:host": "nuxt dev --host 0.0.0.0",
     "dev:ssl": "NODE_TLS_REJECT_UNAUTHORIZED=0 nuxt dev --https --ssl-cert localhost.pem --ssl-key localhost-key.pem",

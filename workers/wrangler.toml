@@ -1,0 +1,6 @@
+name = "godan-api"
+main = "paystack.ts"
+compatibility_date = "2026-11-24"
+
+[vars]
+WORKER_ALLOWED_ORIGIN = "https://godan.co.ke"
