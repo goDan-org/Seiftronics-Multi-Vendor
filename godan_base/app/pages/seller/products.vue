@@ -16,6 +16,7 @@ type SellerProduct = {
   created_at: string;
 };
 type Category = { id: string; name: string };
+type ProductImage = { id: string; product_id: string; storage_path: string; alt_text: string | null; sort_order: number; url?: string };
 
 const supabase = useNuxtApp().$supabase as any;
 const loading = ref(true);
@@ -27,6 +28,14 @@ const errorMessage = ref('');
 const successMessage = ref('');
 const editingId = ref('');
 const filter = ref<ProductStatus | 'all'>('all');
+const productImages = ref<ProductImage[]>([]);
+const productThumbs = ref<Record<string, string>>({});
+const selectedFiles = ref<File[]>([]);
+const uploadingImages = ref(false);
+const imageError = ref('');
+const maxImages = 8;
+const maxImageBytes = 5 * 1024 * 1024;
+const acceptedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const form = reactive({
   name: '', description: '', price: '', compareAtPrice: '', stock: '0', categoryId: '', status: 'draft' as ProductStatus,
 });
@@ -66,7 +75,7 @@ function editProduct(product: SellerProduct) {
   successMessage.value = '';
   errorMessage.value = '';
 }
-async function saveProduct() {
+async function loadProductImages(productId: string) {\n  const { data, error } = await supabase.from('product_images').select('id,product_id,storage_path,alt_text,sort_order').eq('product_id', productId).order('sort_order');\n  if (error) throw error;\n  productImages.value = (data ?? []).map((image: ProductImage) => ({ ...image, url: supabase.storage.from('product-images').getPublicUrl(image.storage_path).data.publicUrl }));\n}\nfunction chooseImages(event: Event) {\n  const target = event.target as HTMLInputElement;\n  const files = Array.from(target.files ?? []);\n  imageError.value = '';\n  const valid = files.filter(file => {\n    if (!acceptedImageTypes.includes(file.type)) { imageError.value = 'Use JPG, PNG, or WebP images only.'; return false; }\n    if (file.size > maxImageBytes) { imageError.value = 'Each image must be 5 MB or less.'; return false; }\n    return true;\n  });\n  if (valid.length + selectedFiles.value.length + productImages.value.length > maxImages) { imageError.value = 'You can add up to 8 images per product.'; return; }\n  selectedFiles.value = [...selectedFiles.value, ...valid];\n  target.value = '';\n}\nfunction removeSelected(index: number) { selectedFiles.value.splice(index, 1); }\nasync function uploadSelectedImages(productId: string, userId: string) {\n  if (!selectedFiles.value.length) return;\n  uploadingImages.value = true;\n  try {\n    for (const file of selectedFiles.value) {\n      const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');\n      const path = userId + '/' + productId + '/' + Date.now() + '-' + safeName;\n      const upload = await supabase.storage.from('product-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });\n      if (upload.error) throw upload.error;\n      const insert = await supabase.from('product_images').insert({ product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length });\n      if (insert.error) { await supabase.storage.from('product-images').remove([path]); throw insert.error; }\n      productImages.value.push({ id: '', product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length, url: supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl });\n    }\n    selectedFiles.value = [];\n  } finally { uploadingImages.value = false; }\n}\nasync function removeProductImage(image: ProductImage) {\n  if (!image.id || saving.value) return;\n  saving.value = true; imageError.value = '';\n  try {\n    const { error: dbError } = await supabase.from('product_images').delete().eq('id', image.id).eq('product_id', editingId.value);\n    if (dbError) throw dbError;\n    const { error: storageError } = await supabase.storage.from('product-images').remove([image.storage_path]);\n    if (storageError) throw storageError;\n    productImages.value = productImages.value.filter(entry => entry.id !== image.id);\n    productThumbs.value[editingId.value] = productImages.value[0]?.url || '';\n  } catch { imageError.value = 'Image could not be removed. Please try again.'; }\n  finally { saving.value = false; }\n}\nasync function saveProduct() {
   if (saving.value) return;
   const price = Number(form.price), stock = Number(form.stock), compareAt = form.compareAtPrice === '' ? null : Number(form.compareAtPrice);
   if (form.name.trim().length < 2 || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0 || (compareAt !== null && (!Number.isFinite(compareAt) || compareAt < 0))) {
@@ -78,10 +87,16 @@ async function saveProduct() {
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) throw authError ?? new Error('Sign in required');
     const payload = { name: form.name.trim(), description: form.description.trim() || null, price, compare_at_price: compareAt, stock, category_id: form.categoryId || null, status: form.status, updated_at: new Date().toISOString() };
-    const result = editingId.value
-      ? await supabase.from('products').update(payload).eq('id', editingId.value).eq('seller_id', auth.user.id)
-      : await supabase.from('products').insert({ ...payload, seller_id: auth.user.id, slug: makeSlug(form.name) });
-    if (result.error) throw result.error;
+    let productId = editingId.value;
+    if (editingId.value) {
+      const result = await supabase.from('products').update(payload).eq('id', editingId.value).eq('seller_id', auth.user.id);
+      if (result.error) throw result.error;
+    } else {
+      const result = await supabase.from('products').insert({ ...payload, seller_id: auth.user.id, slug: makeSlug(form.name) }).select('id').single();
+      if (result.error) throw result.error;
+      productId = result.data.id;
+    }
+    await uploadSelectedImages(productId, auth.user.id);
     successMessage.value = editingId.value ? 'Product updated.' : 'Product created.';
     resetForm();
     await loadProducts();
@@ -164,8 +179,25 @@ onMounted(loadProducts);
             <label for="seller-product-description" class="mb-1 block text-sm font-medium">Description</label>
             <textarea id="seller-product-description" v-model="form.description" rows="5" maxlength="10000" class="w-full rounded-lg border px-3 py-2.5" placeholder="Product features, details, condition, and specifications"></textarea>
           </div>
+          <div class="sm:col-span-2 rounded-xl border border-dashed p-4">
+            <label for="seller-product-images" class="mb-2 block font-medium">Product photos (up to 8, 5 MB each)</label>
+            <p class="mb-3 text-sm text-gray-500">JPG, PNG, or WebP. Create or edit the product to upload photos.</p>
+            <input id="seller-product-images" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="chooseImages" :disabled="saving || uploadingImages || !editingId" class="block w-full text-sm" />
+            <p v-if="imageError" class="mt-2 text-sm text-red-700" role="alert">{{ imageError }}</p>
+            <div v-if="productImages.length || selectedFiles.length" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div v-for="image in productImages" :key="image.id" class="relative overflow-hidden rounded-lg border">
+                <img :src="image.url" :alt="image.alt_text || form.name" class="aspect-square w-full object-cover" />
+                <button type="button" @click="removeProductImage(image)" :disabled="saving" class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs text-red-700 shadow">Remove</button>
+              </div>
+              <div v-for="(file, index) in selectedFiles" :key="file.name + file.size + index" class="relative overflow-hidden rounded-lg border">
+                <img :src="URL.createObjectURL(file)" :alt="file.name" class="aspect-square w-full object-cover" />
+                <button type="button" @click="removeSelected(index)" class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs text-red-700 shadow">Remove</button>
+                <p class="truncate p-1 text-xs">{{ file.name }}</p>
+              </div>
+            </div>
+          </div>
           <div class="sm:col-span-2 flex flex-wrap gap-3">
-            <button type="submit" :disabled="saving" class="rounded-lg bg-primary px-5 py-2.5 font-semibold text-white disabled:opacity-50">{{ saving ? 'Saving…' : editingId ? 'Save changes' : 'Create product' }}</button>
+            <button type="submit" :disabled="saving || uploadingImages" class="rounded-lg bg-primary px-5 py-2.5 font-semibold text-white disabled:opacity-50">{{ saving || uploadingImages ? 'Saving…' : editingId ? 'Save changes' : 'Create product' }}</button>
             <button v-if="editingId" type="button" @click="resetForm" class="rounded-lg border px-5 py-2.5">Cancel edit</button>
           </div>
         </form>
@@ -181,7 +213,7 @@ onMounted(loadProducts);
         <div v-else class="space-y-3">
           <article v-for="product in visibleProducts" :key="product.id" class="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4">
             <div class="min-w-0 flex-1">
-              <h3 class="font-semibold">{{ product.name }}</h3>
+              <div class="flex items-start gap-3"><img v-if="productThumbs[product.id]" :src="productThumbs[product.id]" :alt="product.name" class="h-16 w-16 rounded-lg object-cover" /><div><h3 class="font-semibold">{{ product.name }}</h3>
               <p class="mt-1 text-sm text-gray-600">KES {{ Number(product.price).toLocaleString() }} · Stock: {{ product.stock }}</p>
               <p class="mt-1 text-xs capitalize text-gray-500">Status: {{ product.status }}</p>
             </div>
