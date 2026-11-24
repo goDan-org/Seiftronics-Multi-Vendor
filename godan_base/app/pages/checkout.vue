@@ -15,9 +15,6 @@ const buttonText = computed(() => (isSubmitting.value || isProcessingOrder.value
 const checkoutPaymentGateways = paymentGateways;
 const selectedPaymentMethodId = computed<string>(() => resolvePaymentMethodId(orderInput.value.paymentMethod));
 
-const isInvalidEmail = ref<boolean>(false);
-const emailRegex = /^[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}$/;
-
 type CheckoutViewerSummary = {
   email?: string | null;
   firstName?: string | null;
@@ -34,7 +31,7 @@ const viewerGreeting = computed<string>(() => {
   return name ? `Welcome back, ${name}` : 'Welcome';
 });
 const isCheckoutDisabled = computed<boolean>(() => {
-  if (isSubmitting.value || isProcessingOrder.value || isUpdatingCart.value || !selectedPaymentMethodId.value) return true;
+  if (!viewer.value || isSubmitting.value || isProcessingOrder.value || isUpdatingCart.value || !selectedPaymentMethodId.value) return true;
   return !isActiveGatewayReady.value;
 });
 
@@ -55,7 +52,7 @@ const requiresShipping = computed<boolean>(() => {
 
   if (!currentCart || currentCart.isEmpty) return false;
 
-  // Prefer cart-level shipping flags from WooGraphQL/WooCommerce.
+  // Prefer explicit shipping requirements from the current cart data.
   if (typeof currentCart.needsShippingAddress === 'boolean') {
     if (currentCart.needsShippingAddress) return true;
     if ((currentCart.availableShippingMethods?.length ?? 0) > 0) return true;
@@ -134,7 +131,6 @@ const payNow = async () => {
   try {
     await setActiveGateway(orderInput.value.paymentMethod);
     resetActiveGateway();
-    orderInput.value.transactionId = '';
     if (!isActiveGatewayReady.value) {
       throw new Error(getActiveGatewayDisabledMessage() || 'Please select a payment method before checking out.');
     }
@@ -142,21 +138,13 @@ const payNow = async () => {
     if (!paymentResult.success) {
       throw new Error(paymentResult.error || 'Payment processing failed. Please try again.');
     }
-    await processCheckout(paymentResult.isPaid);
+    await processCheckout();
   } catch (error) {
     console.error('Checkout error:', error);
     checkoutError.value = error instanceof Error ? error.message : 'An unexpected error occurred during checkout';
   } finally {
     isSubmitting.value = false;
   }
-};
-
-const checkEmailOnBlur = (email?: string | null): void => {
-  if (email) isInvalidEmail.value = !emailRegex.test(email);
-};
-
-const checkEmailOnInput = (email?: string | null): void => {
-  if (email && isInvalidEmail.value) isInvalidEmail.value = false;
 };
 
 useSeoMeta({
@@ -178,6 +166,12 @@ useSeoMeta({
         </NuxtLink>
       </div>
 
+      <div v-else-if="!viewer" class="checkout-section mx-auto my-16 max-w-xl text-center">
+        <h1 class="text-2xl font-semibold leading-none text-gray-900">Sign in to checkout</h1>
+        <p class="mt-3 text-sm text-gray-600">Your cart will be saved to your account when you sign in.</p>
+        <Button type="button" class="mt-5" @click="navigateToLogin(route.fullPath)">Sign in</Button>
+      </div>
+
       <form v-else class="checkout-container container flex flex-wrap items-start gap-8 my-16 justify-evenly lg:gap-16" @submit.prevent="payNow">
         <div class="checkout-form grid w-full gap-8 wn-form lg:flex-1">
           <div v-if="viewer" class="checkout-section">
@@ -196,14 +190,6 @@ useSeoMeta({
             </div>
           </div>
 
-          <div v-if="!viewer" class="checkout-section">
-            <h1 class="text-2xl font-semibold leading-none text-gray-900">Guest checkout</h1>
-            <div class="flex justify-between items-center gap-4 mt-2" @click="navigateToLogin(route.fullPath)">
-              <p class="text-sm text-gray-600">Use guest checkout, or sign in to use your saved details.</p>
-              <Button type="button" class="ml-auto" size="sm" variant="outline"> Sign in </Button>
-            </div>
-          </div>
-
           <!-- Billing details -->
           <div v-if="customer?.billing" class="checkout-section">
             <div>
@@ -212,53 +198,7 @@ useSeoMeta({
               </h3>
             </div>
 
-            <div v-if="!viewer" class="w-full mt-4">
-              <label for="email">{{ $t('billing.email') }}</label>
-              <input
-                id="email"
-                v-model="customer.billing.email"
-                placeholder="johndoe@email.com"
-                autocomplete="email"
-                type="email"
-                name="email"
-                :class="{ 'has-error': isInvalidEmail }"
-                required
-                @blur="checkEmailOnBlur(customer.billing.email)"
-                @input="checkEmailOnInput(customer.billing.email)" />
-              <Transition name="scale-y" mode="out-in">
-                <div v-if="isInvalidEmail" class="mt-1 text-sm text-red-500">Invalid email address</div>
-              </Transition>
-            </div>
-            <div v-if="!viewer && orderInput.createAccount" class="flex w-full mt-4 gap-4">
-              <div class="flex-1">
-                <label for="checkout-username">{{ $t('account.username') }}</label>
-                <input
-                  id="checkout-username"
-                  v-model="orderInput.username"
-                  placeholder="johndoe"
-                  autocomplete="username"
-                  type="text"
-                  name="username"
-                  autocapitalize="none"
-                  :required="orderInput.createAccount" />
-              </div>
-              <div class="flex-1">
-                <label for="checkout-password">{{ $t('account.password') }}</label>
-                <PasswordInput
-                  id="checkout-password"
-                  v-model="orderInput.password"
-                  name="new-password"
-                  placeholder="••••••••••"
-                  :required="orderInput.createAccount" />
-              </div>
-            </div>
-            <div v-if="!viewer" class="flex items-center gap-2 mt-4">
-              <input id="creat-account" v-model="orderInput.createAccount" type="checkbox" name="creat-account" />
-              <label for="creat-account">Create an account?</label>
-            </div>
-            <hr v-if="!viewer" class="flex-1 my-6 border-gray-300" />
-
-            <div :class="viewer ? 'mt-4' : 'mt-6'">
+            <div class="mt-4">
               <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="isBillingAddressEnabled" />
             </div>
 

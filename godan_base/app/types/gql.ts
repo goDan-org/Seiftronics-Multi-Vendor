@@ -1,71 +1,13 @@
-export type * from '#gql/default';
-
-import type {
-  AddressFragment,
-  CartFragment,
-  CommentFragment,
-  CustomerFragment,
-  DownloadableItemFragment,
-  ExternalProductFragment,
-  GetCartQuery,
-  GetProductCategoriesQuery,
-  GetProductQuery,
-  GetProductsQuery,
-  ImageFragment,
-  LineItemFragment,
-  LoginClientFragment,
-  LoginMutation,
-  LoginWithProviderMutation,
-  OrderFragmentFragment,
-  PaymentGatewayFragment,
-  ProductAttributeFragment,
-  ProductVariationFragment,
-  ProductWithAttributesFragment,
-  SimpleProductFragment,
-  TermsFragment,
-  VariationAttributeFragment,
-  VariableProductFragment,
-  ViewerFragment,
-} from '#gql/default';
-
-type ArrayItem<T> = NonNullable<T> extends ReadonlyArray<infer Item> ? NonNullable<Item> : never;
-type ConnectionNode<T> = NonNullable<T> extends { nodes: ReadonlyArray<infer Node> } ? NonNullable<Node> : never;
-type OptionalConnection<TNode> = { nodes?: TNode[] | null } | null;
-type Nullable<T> = T | null | undefined;
-
-export type Cart = CartFragment;
-export type Customer = CustomerFragment;
-export type Viewer = ViewerFragment;
-export type PaymentGateway = PaymentGatewayFragment;
-export type PaymentGateways = NonNullable<GetCartQuery['paymentGateways']>;
-export type Order = OrderFragmentFragment;
-export type Address = AddressFragment;
-export type DownloadableItem = DownloadableItemFragment;
-export type ProductCategory = ConnectionNode<NonNullable<GetProductCategoriesQuery['productCategories']>>;
-export type Comment = CommentFragment;
-export type LoginClient = LoginClientFragment;
-export type LoginSession = NonNullable<LoginMutation['login']> | NonNullable<LoginWithProviderMutation['login']>;
-
-export type ImageWithSizes = ImageFragment & {
-  cartSourceUrl?: string | null;
-  productCardSourceUrl?: string | null;
-};
-
-export type ProductImage = {
-  sourceUrl?: string | null;
-  cartSourceUrl?: string | null;
-  productCardSourceUrl?: string | null;
-  altText?: string | null;
-  title?: string | null;
-  databaseId?: number | null;
-};
-
-export type ProductImageFields = {
-  image?: ImageWithSizes | null;
-  galleryImages?: OptionalConnection<ImageFragment> | null;
-};
-
-export type ProductPricingFields = {
+export type CountriesEnum = string;
+export type Product = {
+  id: string;
+  databaseId: string | number;
+  name: string;
+  slug: string;
+  type?: 'SIMPLE' | 'VARIABLE' | 'EXTERNAL';
+  status?: string;
+  description?: string | null;
+  shortDescription?: string | null;
   price?: string | null;
   regularPrice?: string | null;
   salePrice?: string | null;
@@ -73,114 +15,222 @@ export type ProductPricingFields = {
   rawRegularPrice?: string | null;
   rawSalePrice?: string | null;
   onSale?: boolean | null;
-};
-
-export type ProductReviewFields = {
-  averageRating?: number | null;
-  reviewCount?: number | null;
-};
-
-export type ProductDateFields = {
-  date?: string | null;
-};
-
-export type ProductStockFields = {
-  stockStatus?: ProductVariationFragment['stockStatus'];
   stockQuantity?: number | null;
   lowStockAmount?: number | null;
+  stockStatus?: 'IN_STOCK' | 'OUT_OF_STOCK' | 'ON_BACKORDER';
+  averageRating?: number | null;
+  reviewCount?: number | null;
+  date?: string | null;
+  sellerId?: string;
+  categoryId?: string | null;
+  image?: ImageFragment | null;
+  galleryImages?: Nodes<ImageFragment> | null;
+  categories?: Nodes<ProductCategory> | null;
+  productCategories?: Nodes<ProductCategory> | null;
+  terms?: Nodes<Term> | null;
+  reviews?: { averageRating?: number; edges?: Array<{ rating: number }> } | null;
+  attributes?: Nodes<ProductAttribute> | null;
+  defaultAttributes?: Nodes<VariationAttribute> | null;
+  variations?: Nodes<ProductVariationFragment> | null;
+  [key: string]: any;
 };
-
-export type ProductVariationFields = {
-  variations?: OptionalConnection<Variation> | null;
+export type ProductDetail = Product;
+export type ProductListItem = Product;
+export type SimpleProduct = Product;
+export type VariableProduct = Product;
+export type ExternalProduct = Product & { externalUrl?: string | null };
+export type ProductBase = Product;
+export type ImageFragment = {
+  id?: string;
+  databaseId?: string | number | null;
+  sourceUrl?: string | null;
+  cartSourceUrl?: string | null;
+  productCardSourceUrl?: string | null;
+  altText?: string | null;
+  title?: string | null;
+  mediaDetails?: { width?: number | null; height?: number | null } | null;
 };
-
-export type ProductAttributeFields = {
-  attributes?: OptionalConnection<ProductAttribute> | null;
-  defaultAttributes?: OptionalConnection<VariationAttribute> | null;
+export type ProductImage = ImageFragment;
+export type ProductImageFields = {
+  image?: ImageFragment | null;
+  galleryImages?: Nodes<ImageFragment> | null;
 };
-
-export type ProductBase = GetProductQuery['product'];
-export type ProductDetail = NonNullable<GetProductQuery['product']> &
-  ProductImageFields &
-  ProductPricingFields &
-  ProductReviewFields &
-  ProductDateFields &
-  ProductVariationFields &
-  ProductAttributeFields &
-  ProductStockFields;
-export type ProductListItem = ConnectionNode<NonNullable<GetProductsQuery['products']>> &
-  ProductImageFields &
-  ProductPricingFields &
-  ProductReviewFields &
-  ProductVariationFields & {
-    description?: string | null;
-    shortDescription?: string | null;
-    date?: string | null;
-  };
-export type Product = ProductDetail | ProductListItem;
-
-export type SimpleProduct = SimpleProductFragment;
-export type VariableProduct = VariableProductFragment;
-export type ExternalProduct = ExternalProductFragment;
-export type ProductWithAttributes = ProductWithAttributesFragment;
-export type ProductAttribute = ProductAttributeFragment;
-export type VariationAttribute = VariationAttributeFragment;
-export type Variation = ProductVariationFragment & {
+export type ProductPricingFields = Pick<Product, 'price' | 'regularPrice' | 'salePrice' | 'rawPrice' | 'rawRegularPrice' | 'rawSalePrice' | 'onSale'>;
+export type ProductReviewFields = Pick<Product, 'averageRating' | 'reviewCount'>;
+export type ProductDateFields = Pick<Product, 'date'>;
+export type ProductStockFields = Pick<Product, 'stockStatus' | 'stockQuantity' | 'lowStockAmount'>;
+export type ProductVariationFields = Pick<Product, 'variations'>;
+export type ProductAttributeFields = Pick<Product, 'attributes' | 'defaultAttributes'>;
+export type ProductVariationFragment = {
+  id?: string;
+  databaseId: string | number;
+  slug?: string;
+  name?: string | null;
+  price?: string | null;
+  regularPrice?: string | null;
+  salePrice?: string | null;
   rawRegularPrice?: string | null;
-  node?: SimpleProduct | VariableProduct;
+  rawSalePrice?: string | null;
+  stockStatus?: Product['stockStatus'];
+  stockQuantity?: number | null;
+  image?: ImageFragment | null;
+  attributes?: Nodes<VariationAttribute> | null;
 };
-export type Terms = TermsFragment;
-
-export type AppliedCoupon = ArrayItem<Cart['appliedCoupons']>;
-export type ShippingMethodRate = ArrayItem<ArrayItem<Cart['availableShippingMethods']>['rates']>;
-export type LineItem = LineItemFragment;
-
-export interface GeoLocation {
-  code: string;
-  name: string;
-}
-
-export interface WooNuxtSEOItem {
-  provider: string;
-  url?: string;
-  handle?: string;
-}
-
-export interface WooNuxtFilter {
-  slug: string;
-  label?: string;
-  hideEmpty: boolean;
-  showCount: boolean;
-  openByDefault: boolean;
-  terms: Terms;
-}
-
-export interface UserInfo {
-  email: string;
-  password: string;
-  username: string;
-}
-
-export interface ApiResponse<T = void> {
-  success: boolean;
-  data?: T;
-  error?: string;
-}
-
+export type Variation = ProductVariationFragment & { node?: SimpleProduct | VariableProduct };
+export type ProductAttribute = {
+  id?: string;
+  name?: string | null;
+  label?: string | null;
+  options?: Array<string | null> | null;
+  scope?: string | null;
+  terms?: Nodes<Terms> | null;
+};
+export type ProductAttributeInput = { attributeName: string; attributeValue: string };
+export type VariationAttribute = {
+  id?: string;
+  name?: string | null;
+  value?: string | null;
+  label?: string | null;
+  attributeId?: string | number | null;
+};
+export type ProductCategory = {
+  id?: string;
+  databaseId?: string | number;
+  name?: string | null;
+  slug?: string | null;
+  description?: string | null;
+  image?: ImageFragment | null;
+  count?: number | null;
+};
+export type Term = ProductCategory & { taxonomyName?: string | null; count?: number | null };
+export type Terms = Term;
+export type SocialSEOAccount = { provider: string; url?: string; handle?: string };
+export type Address = {
+  firstName?: string | null;
+  lastName?: string | null;
+  company?: string | null;
+  address1?: string | null;
+  address2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postcode?: string | null;
+  country?: string | null;
+  email?: string | null;
+  phone?: string | null;
+};
+export type Customer = { id?: string; email?: string | null; billing?: Address; shipping?: Address; firstName?: string | null; lastName?: string | null; displayName?: string | null; username?: string };
+export type Viewer = {
+  id?: string;
+  databaseId?: string | number;
+  username?: string;
+  nicename?: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  avatar?: { url?: string | null } | null;
+};
+export type LoginSession = { authToken?: string; refreshToken?: string | null };
+export type LoginClient = { id: string; name?: string | null; icon?: string | null };
+export type PaymentGateway = { id: string; title?: string | null; description?: string | null; icon?: string | null };
+export type PaymentGateways = { nodes: PaymentGateway[] };
+export type Order = {
+  id?: string;
+  databaseId?: string | number;
+  status?: string | null;
+  total?: string | null;
+  currency?: string | null;
+  date?: string | null;
+  orderNumber?: string | null;
+  lineItems?: Nodes<LineItem> | null;
+  subtotal?: string | null;
+  totalTax?: string | null;
+  shippingTotal?: string | null;
+  discountTotal?: string | null;
+  paymentMethodTitle?: string | null;
+  [key: string]: any;
+};
+export type LineItem = {
+  id?: string;
+  quantity?: number | null;
+  total?: string | null;
+  product?: { node: Product } | null;
+  variation?: { node?: ProductVariationFragment | null } | null;
+  [key: string]: any;
+};
+export type Cart = {
+  contents?: { nodes?: CartItem[]; itemCount?: number; productCount?: number } | null;
+  total?: string | null;
+  rawTotal?: string | null;
+  subtotal?: string | null;
+  isEmpty?: boolean;
+  availableShippingMethods?: Array<{ rates?: Array<Record<string, any>> | null }> | null;
+  chosenShippingMethods?: string[] | null;
+  needsShippingAddress?: boolean | null;
+  [key: string]: any;
+};
+export type CartItem = {
+  key: string;
+  quantity: number;
+  product?: { node?: Product | null; image?: ImageFragment | null } | null;
+  total?: string | null;
+  [key: string]: any;
+};
+export type AddToCartInput = { productId: string | number; quantity: number; variationId?: string | number; variation?: ProductAttributeInput[] };
+export type AppliedCoupon = { code?: string };
+export type ShippingMethodRate = { id?: string; label?: string; cost?: string };
+export type DownloadableItem = {
+  id?: string;
+  name?: string;
+  downloadUrl?: string | null;
+  url?: string | null;
+  product?: { slug?: string; name?: string } | null;
+  downloadsRemaining?: number | null;
+  accessExpires?: string | null;
+};
+export type CreateAccountInput = { username: string; password: string };
+export type RegisterCustomerInput = { username?: string; email: string; password: string; firstName?: string; lastName?: string };
+export type CheckoutInput = {
+  billing?: Address;
+  shipping?: Address;
+  customerNote?: string;
+  paymentMethod?: string;
+  shipToDifferentAddress?: boolean;
+  [key: string]: any;
+};
+export type UpdateCustomerInput = { billing?: Partial<Address>; shipping?: Partial<Address>; firstName?: string; lastName?: string; password?: string };
+export type ResetPasswordEmailMutationVariables = { username: string };
+export type ResetPasswordKeyMutationVariables = { key: string; login: string; password: string };
+export type UserInfo = { email: string; password: string; username: string };
+export type GeoLocation = { code: string; name: string };
+export type ApiResponse<T = void> = { success: boolean; data?: T; error?: string };
 export type AuthResponse = ApiResponse;
 
-export interface GQLError {
-  message: string;
-  extensions?: Record<string, unknown>;
-  locations?: Array<{ line?: number; column?: number }>;
-  path?: Array<string | number>;
-  response?: unknown;
-  cause?: unknown;
-  gqlErrors?: GQLError[];
-  data?: unknown;
-  networkError?: unknown;
-  graphQLErrors?: GQLError[];
-  statusCode?: number;
-}
+export type Nodes<T> = { nodes?: T[] | null };
+export type CommentFragment = { id?: string; content?: string };
+export type CustomerFragment = Customer;
+export type ViewerFragment = Viewer;
+export type PaymentGatewayFragment = PaymentGateway;
+export type OrderFragmentFragment = Order;
+export type AddressFragment = Address;
+export type ProductVariationFragmentAlias = ProductVariationFragment;
+export type DownloadableItemFragment = DownloadableItem;
+export type LoginClientFragment = LoginClient;
+export type ProductAttributeFragment = ProductAttribute;
+export type VariationAttributeFragment = VariationAttribute;
+export type SimpleProductFragment = SimpleProduct;
+export type VariableProductFragment = VariableProduct;
+export type ExternalProductFragment = ExternalProduct;
+export type CartFragment = Cart;
+export type TermsFragment = Terms;
+export type GetProductQuery = { product: Product | null };
+export type GetProductCategoriesQuery = { productCategories?: Nodes<ProductCategory> | null };
+export type GetProductsQuery = { products?: Nodes<Product> | null };
+export type LoginMutation = { login?: LoginSession | null };
+export type LoginWithProviderMutation = { login?: LoginSession | null };
 
-export type Maybe<T> = Nullable<T>;
+export const ProductsOrderByEnum = { Popularity: 'POPULARITY', Date: 'DATE', Price: 'PRICE', Title: 'TITLE' } as const;
+export const ProductTypesEnum = { Simple: 'SIMPLE', Variable: 'VARIABLE', External: 'EXTERNAL' } as const;
+export const StockStatusEnum = { InStock: 'IN_STOCK', OutOfStock: 'OUT_OF_STOCK', OnBackorder: 'ON_BACKORDER' } as const;
+export const OrderStatusEnum = { Pending: 'PENDING', Processing: 'PROCESSING', Completed: 'COMPLETED', Cancelled: 'CANCELLED', Failed: 'FAILED' } as const;
+export const TaxonomyEnum = { Productcategory: 'PRODUCTCATEGORY', Producttag: 'PRODUCTTAG', PaColor: 'PA_COLOR', PaSize: 'PA_SIZE' } as const;
+export const LoginProviderEnum = { Google: 'GOOGLE', Facebook: 'FACEBOOK', Apple: 'APPLE' } as const;

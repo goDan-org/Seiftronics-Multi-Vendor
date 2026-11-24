@@ -3,7 +3,7 @@
 
 /*
  * A child Nuxt layer is outside Tailwind's automatic source detection. Keep
- * the parent app explicit so its utility classes are included when WooNuxt is
+ * the parent app explicit so its utility classes are included when the storefront is
  * extended by another storefront.
  */
 @source '../../';

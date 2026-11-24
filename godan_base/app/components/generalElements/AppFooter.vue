@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { wooNuxtVersionInfo } = useHelpers();
+const { storefrontVersionInfo } = useHelpers();
 </script>
 
 <template>
@@ -53,7 +53,7 @@ const { wooNuxtVersionInfo } = useHelpers();
       <div class="border-t border-gray-200 pt-2 flex items-center justify-center mb-6">
         <div class="copywrite">
           <p class="py-4 text-xs text-center text-gray-600">
-            <a href="/" :title="`goDan v${wooNuxtVersionInfo}`">goDan v{{ wooNuxtVersionInfo }}</a>
+            <a href="/" :title="`goDan v${storefrontVersionInfo}`">goDan v{{ storefrontVersionInfo }}</a>
           </p>
         </div>
         <SocialIcons class="ml-auto" />

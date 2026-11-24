@@ -1,28 +1,16 @@
 <script setup lang="ts">
-import { TaxonomyEnum } from '#gql/default';
-import type { WooNuxtFilter } from '#types/gql';
-
 defineOptions({ inheritAttrs: false });
 
 const { isFiltersActive } = useFiltering();
 const { removeBodyClass } = useHelpers();
-const runtimeConfig = useRuntimeConfig();
 const { storeSettings } = useAppConfig();
+const { getCategories } = useStorefrontData();
 
 // hide-categories prop is used to hide the category filter on the product category page
 const { hideCategories } = defineProps({ hideCategories: { type: Boolean, default: false } });
 
-const globalProductAttributes = (runtimeConfig?.public?.GLOBAL_PRODUCT_ATTRIBUTES as WooNuxtFilter[]) || [];
-const taxonomies = globalProductAttributes.map((attr) => attr?.slug?.toUpperCase().replaceAll('_', '')) as TaxonomyEnum[];
-
-const { data } = await useAsyncGql('getAllTerms', { taxonomies: [...taxonomies, TaxonomyEnum.Productcategory] });
-const terms = data.value?.terms?.nodes ?? [];
-
-// Filter out the product category terms and the global product attributes with their terms
-const productCategoryTerms = terms.filter((term) => term.taxonomyName === 'product_cat');
-
-// Filter out the color attribute and the rest of the global product attributes
-const attributesWithTerms = globalProductAttributes.map((attr) => ({ ...attr, terms: terms.filter((term) => term.taxonomyName === attr.slug) }));
+const { data: categories } = await useAsyncData('filter-categories', getCategories);
+const productCategoryTerms = categories.value ?? [];
 </script>
 
 <template>
@@ -31,10 +19,6 @@ const attributesWithTerms = globalProductAttributes.map((attr) => ({ ...attr, te
     <div class="relative z-30 grid mb-12 divide-y divide-gray-200 filters-container">
       <PriceFilter />
       <CategoryFilter v-if="!hideCategories" :terms="productCategoryTerms" />
-      <div v-for="attribute in attributesWithTerms" :key="attribute.slug">
-        <ColorFilter v-if="attribute.slug == 'pa_color' || attribute.slug == 'pa_colour'" :attribute />
-        <GlobalFilter v-else :attribute />
-      </div>
       <OnSaleFilter />
       <LazyStarRatingFilter v-if="storeSettings.showReviews" />
       <LazyResetFiltersButton v-if="isFiltersActive" />

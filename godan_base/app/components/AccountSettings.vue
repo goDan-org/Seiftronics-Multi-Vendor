@@ -46,8 +46,7 @@ const saveSettings = async () => {
     await setLocale(settings.value.preferences.language);
   }
 
-  // Simulate saving other settings (notifications, privacy)
-  // In production, these would be saved to backend via GraphQL
+  // Notification preferences are not persisted by the current storefront.
   await new Promise((resolve) => setTimeout(resolve, 800));
 
   saving.value = false;
@@ -61,8 +60,8 @@ const saveSettings = async () => {
 
 const deleteAccount = () => {
   if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-    // In production, this would call a GraphQL mutation or REST API endpoint
-    alert('Account deletion would be processed here. This requires custom backend implementation.');
+    // Account deletion requires a privileged server-side operation.
+    alert('Account deletion is not available yet. Please contact support.');
   }
 };
 </script>

@@ -127,8 +127,8 @@ const thumbnailButtonClasses = (galleryImg: ImageFragment) => [
 
     <div v-if="gallery.nodes.length" :class="thumbnailListClasses">
       <button
-        v-for="galleryImg in galleryImages"
-        :key="galleryImg.databaseId"
+        v-for="(galleryImg, index) in galleryImages"
+        :key="galleryImg.databaseId ?? galleryImg.id ?? galleryImg.sourceUrl ?? index"
         :class="thumbnailButtonClasses(galleryImg)"
         type="button"
         :aria-label="`Show image for ${node.name}`"

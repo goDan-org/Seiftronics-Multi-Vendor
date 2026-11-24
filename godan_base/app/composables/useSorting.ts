@@ -1,7 +1,7 @@
 // Example: ?orderby=price&order=asc
 import type { Product } from '#types/gql';
 
-/** Returns the highest price value from a WooCommerce raw price string (may be comma-separated for variable products). */
+/** Returns the highest value from a raw price string (which may contain multiple variant prices). */
 function getMaxRawPrice(raw: string | null | undefined): number {
   if (!raw) return 0;
   return Math.max(...raw.split(',').map(Number));

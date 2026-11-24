@@ -1,39 +1,24 @@
 <script setup lang="ts">
-import { LoginProviderEnum } from '#gql/default';
-import type { LoginClient } from '#types/gql';
-const { loginClients, loginWithProvider } = useAuth();
-
-const route = useRoute();
-const router = useRouter();
+const { loginWithProvider } = useAuth();
 const { storeSettings } = useAppConfig();
+const runtimeConfig = useRuntimeConfig();
+const providers = runtimeConfig.public.authProviders ?? [];
+const errorMessage = ref('');
 
-const { provider, code, state } = route.query as { provider?: string; code?: string; state?: string };
-if (code && state && provider) {
-  loginWithProvider(state, code, provider.toUpperCase())
-    .then(() => {
-      router.replace({ query: {} });
-    })
-    .catch((error) => {
-      console.error('Login failed:', error);
-    });
-}
-
-const providerIcons = {
+const providerIcons: Record<string, string> = {
   FACEBOOK: 'ion:logo-facebook',
-  GITHUB: 'ion:logo-github',
   GOOGLE: 'ion:logo-google',
-  INSTAGRAM: 'ion:logo-instagram',
-  LINKEDIN: 'ion:logo-linkedin',
+  APPLE: 'ion:logo-apple',
 };
 
 const socialLoginsDisplay = storeSettings?.socialLoginsDisplay || 'buttons';
-const socialLoginProviders = computed(
-  () => loginClients.value?.filter((loginClient: LoginClient) => loginClient?.provider !== LoginProviderEnum.Password) || [],
-);
+const socialLoginProviders = computed(() => providers.filter((provider) => ['google', 'facebook', 'apple'].includes(provider.toLowerCase())));
+const labelFallback = (provider: string) => `Continue with ${provider.charAt(0).toUpperCase()}${provider.slice(1)}`;
+const iconForProvider = (provider: string) => providerIcons[provider.toUpperCase()] ?? 'ion:log-in';
 
-const labelFallback = (provider?: LoginProviderEnum | null) => {
-  if (!provider) return 'Login';
-  return `Login with ${provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase()}`;
+const startLogin = async (provider: string) => {
+  const result = await loginWithProvider(provider);
+  errorMessage.value = result.error ?? '';
 };
 </script>
 
@@ -44,17 +29,17 @@ const labelFallback = (provider?: LoginProviderEnum | null) => {
       :class="
         socialLoginsDisplay === 'buttons' ? 'grid gap-4 grid-cols-[repeat(auto-fit,minmax(180px,1fr))] justify-center' : ' flex gap-4 flex-wrap justify-center'
       ">
-      <div v-for="(loginClient, index) in socialLoginProviders" :key="index">
-        <NuxtLink
-          v-if="loginClient && loginClient?.authorizationUrl"
-          :to="loginClient?.authorizationUrl"
-          class="flex items-center justify-center gap-3 p-3 bg-white text-gray-700 rounded-lg shadow-xs hover:shadow transition duration-100 ease-in-out">
-          <Icon v-if="loginClient.provider" :name="providerIcons[loginClient.provider as keyof typeof providerIcons]" size="20" />
-          <icon v-else name="ion:log-in" size="20" />
-          <span v-if="socialLoginsDisplay === 'buttons'">{{ loginClient.name || labelFallback(loginClient.provider) }}</span>
-        </NuxtLink>
+      <div v-for="(provider, index) in socialLoginProviders" :key="index">
+        <button
+          type="button"
+          class="flex items-center justify-center gap-3 p-3 bg-white text-gray-700 rounded-lg shadow-xs hover:shadow transition duration-100 ease-in-out"
+          @click="startLogin(provider)">
+          <Icon :name="iconForProvider(provider)" size="20" />
+          <span v-if="socialLoginsDisplay === 'buttons'">{{ labelFallback(provider) }}</span>
+        </button>
       </div>
     </div>
+    <p v-if="errorMessage" class="mt-4 text-sm text-red-600">{{ errorMessage }}</p>
 
     <!-- or continue with email -->
     <div class="flex items-center justify-center gap-4 mt-8 leading-none">

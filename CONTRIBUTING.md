@@ -1,226 +1,27 @@
-# Contributing to goDan
+# Contributing
 
-First off — **thank you**! Whether you're fixing a bug, improving docs, adding features, or just giving feedback, you’re helping shape goDan’s future.
+Thank you for contributing to GoDan.
 
-This guide explains how to contribute, follow our conventions, and get your pull request merged smoothly.
+## Development
 
----
+1. Install Node.js 22 or later and run `npm ci` from the repository root.
+2. Copy `.env.example` to `.env` and configure the Supabase storefront values. For checkout work, configure the local Worker using `.dev.vars.example`.
+3. Apply the Supabase migration to a development project before testing database-backed features.
+4. Run `npm run dev` to start the storefront.
 
-## 🏆 Contributors
+Before submitting changes, run the checks relevant to your work:
 
-Listed in order of contribution — based on GitHub stats. Thank you all:
-
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/scottyzen">
-        <img src="https://github.com/scottyzen.png" width="64" height="64" alt="scottyzen" style="border-radius:50%;"/><br/>
-        <sub>scottyzen</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/alexookah">
-        <img src="https://github.com/alexookah.png" width="64" height="64" alt="alexookah" style="border-radius:50%;"/><br/>
-        <sub>alexookah</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/zackha">
-        <img src="https://github.com/zackha.png" width="64" height="64" alt="zackha" style="border-radius:50%;"/><br/>
-        <sub>zackha</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Zielgestalt">
-        <img src="https://github.com/Zielgestalt.png" width="64" height="64" alt="Zielgestalt" style="border-radius:50%;"/><br/>
-        <sub>Zielgestalt</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/brunofullstack">
-        <img src="https://github.com/brunofullstack.png" width="64" height="64" alt="brunofullstack" style="border-radius:50%;"/><br/>
-        <sub>brunofullstack</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/tzhf">
-        <img src="https://github.com/tzhf.png" width="64" height="64" alt="tzhf" style="border-radius:50%;"/><br/>
-        <sub>tzhf</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/AlMuz">
-        <img src="https://github.com/AlMuz.png" width="64" height="64" alt="AlMuz" style="border-radius:50%;"/><br/>
-        <sub>AlMuz</sub>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/McRafee">
-        <img src="https://github.com/McRafee.png" width="64" height="64" alt="McRafee" style="border-radius:50%;"/><br/>
-        <sub>McRafee</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/atinux">
-        <img src="https://github.com/atinux.png" width="64" height="64" alt="atinux" style="border-radius:50%;"/><br/>
-        <sub>atinux</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/gabrielrbarbosa">
-        <img src="https://github.com/gabrielrbarbosa.png" width="64" height="64" alt="gabrielrbarbosa" style="border-radius:50%;"/><br/>
-        <sub>gabrielrbarbosa</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/danielroe">
-        <img src="https://github.com/danielroe.png" width="64" height="64" alt="danielroe" style="border-radius:50%;"/><br/>
-        <sub>danielroe</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/TomCore">
-        <img src="https://github.com/TomCore.png" width="64" height="64" alt="TomCore" style="border-radius:50%;"/><br/>
-        <sub>TomCore</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/vpashkov">
-        <img src="https://github.com/vpashkov.png" width="64" height="64" alt="vpashkov" style="border-radius:50%;"/><br/>
-        <sub>vpashkov</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/vernaillen">
-        <img src="https://github.com/vernaillen.png" width="64" height="64" alt="vernaillen" style="border-radius:50%;"/><br/>
-        <sub>vernaillen</sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/arshidkv12">
-        <img src="https://github.com/arshidkv12.png" width="64" height="64" alt="arshidkv12" style="border-radius:50%;"/><br/>
-        <sub>arshidkv12</sub>
-      </a>
-    </td>
-  </tr>
-</table>
-
-👉 [See full contributor graph →](https://github.com/scottyzen/goDan/graphs/contributors)
-
----
-
-## 📦 Looking to Use goDan?
-
-If you're trying to **install and use** goDan in a project, this file is not for you. Please see the [README.md](./README.md) for:
-
-- Installation instructions
-- Environment setup
-- Usage examples
-- Plugin/module details
-
-This guide is for contributors working on the goDan codebase or documentation.
-
----
-
-## 🛠️ Make Your Changes, Test, Commit, and Push
-
-1. **Fork the repository** on GitHub and clone your fork locally:
-
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/goDan.git
-   cd goDan
-   ```
-
-2. **Create a new branch** using a meaningful name:
-
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
-
-3. **Make your changes** in the appropriate part of the codebase:
-   - `goDan_base/` — the parent Nuxt layer that supplies goDan's storefront.
-   - `app/` — your optional child-layer overrides and customizations.
-
-   Keep package installation and npm commands at the repository root. `goDan_base/` is a Nuxt layer, not a separately runnable package.
-
-4. **Test your changes locally**:
-
-   From the repository root, create `.env` from `.env.example` and set the required storefront connection values. Then run:
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-   Then:
-   - Open your browser and verify that pages load correctly
-   - Interact with cart, product views, and checkout
-   - Confirm that WPGraphQL queries resolve properly
-   - If modifying the plugin, verify it within the WordPress admin
-
-Before opening a pull request, set `GQL_HOST` to the backend used for the change, then from the repository root run:
-
-```bash
+```sh
 npm run typecheck
+npm run lint
+npm run build:cloudflare
 ```
 
-This generates GraphQL types for the configured endpoint, then type-checks goDan. The generated `goDan_base/app/gql/default.ts` is ignored and should not be committed.
+Do not commit `.env`, `.dev.vars`, Supabase service-role keys, or Paystack secrets. Database changes belong in `supabase/migrations/`; public storefront code must use the Supabase anon key and must not contain privileged credentials.
 
-If GraphQL codegen fails, check these first:
+## Pull requests
 
-- `GQL_HOST` points to a reachable GraphQL endpoint.
-- When the storefront and WordPress backend use different origins, `APP_HOST` matches an allowed Origin for your backend. Otherwise, it defaults to the origin of `GQL_HOST`.
-- Your `.gql` operations match the current WPGraphQL/WooGraphQL schema.
-
-5. **Stage and commit your changes** using [Conventional Commits](https://www.conventionalcommits.org/):
-
-   ```bash
-   git add .
-   git commit -m "feat: add custom slot to ProductCard component"
-   ```
-
-   Common types:
-   - `feat:` — a new feature
-   - `fix:` — a bug fix
-   - `docs:` — documentation-only changes
-   - `chore:` — tooling/config updates
-   - `style:` — non-functional style changes (spacing, formatting, etc.)
-
-6. **Push your branch to GitHub**:
-
-   ```bash
-   git push origin feat/your-feature-name
-   ```
-
-7. **Open a Pull Request** targeting the `master` branch. Include:
-   - A brief title and description
-   - Screenshots or before/after examples (if relevant)
-   - Any linked issues or related context
-
----
-
-## 🐛 Reporting Bugs
-
-To report a bug, open a [GitHub Issue](https://github.com/scottyzen/goDan/issues) and include:
-
-- ✅ What you did
-- ✅ What you expected to happen
-- ✅ What actually happened
-- ✅ goDan, Node, PHP, WordPress, and Nuxt versions
-- ✅ Screenshots, logs, or network errors if helpful
-
----
-
-## 🧭 Questions or Help?
-
-If you're not sure where to start:
-
-- Open a thread in [GitHub Discussions](https://github.com/scottyzen/goDan/discussions)
-- Create an issue for support
-- Post on X [@scottyzen](https://x.com/scottyzen)
-
----
-
-Thank you again — goDan gets better because of contributors like you. 💚
+- Use a descriptive branch name and a Conventional Commit-style title.
+- Explain the behavior change and include screenshots for visible storefront changes.
+- Mention any required environment variables or Supabase migration steps.
+- Confirm that the pull request targets this repository's default branch.

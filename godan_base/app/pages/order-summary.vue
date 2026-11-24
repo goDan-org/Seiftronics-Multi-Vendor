@@ -1,122 +1,125 @@
 <script setup lang="ts">
-import { OrderStatusEnum } from '#gql/default';
 import type { Order } from '#types/gql';
 
-const { query, params, name } = useRoute();
+const { params, name } = useRoute();
 const { formatDate, getErrorMessage } = useHelpers();
 const { t } = useI18n();
-const { cart, emptyCart, refreshCart } = useCart();
-const gql = useWooGraphQL();
+const { refreshCart } = useCart();
+const supabase = useSupabase();
+const { getProductsByIds } = useStorefrontData();
 
 const order = ref<Order | null>(null);
-const fetchDelay = ref<boolean>(query.fetch_delay === 'true');
-const delayLength = 2500;
 const isLoaded = ref<boolean>(false);
 const errorMessage = ref('');
 
 const isSummaryPage = computed<boolean>(() => name === 'order-summary');
 const isCheckoutPage = computed<boolean>(() => name === 'order-received');
-const orderIsNotCompleted = computed<boolean>(() => order.value?.status !== OrderStatusEnum.Completed);
-const hasDiscount = computed<boolean>(() => !!Number.parseFloat(order.value?.rawDiscountTotal || '0'));
-const downloadableItems = computed(() => order.value?.downloadableItems?.nodes || []);
-const hasClearedCart = ref<boolean>(false);
-
-const readStoredOrderFallback = (): Order | null => {
-  if (!import.meta.client) return null;
-
-  const fallbackKey = typeof query.order_fallback_key === 'string' ? query.order_fallback_key : null;
-  if (!fallbackKey) return null;
-
-  const storageKey = `woonuxt:order-fallback:${fallbackKey}`;
-
-  try {
-    const rawFallback = window.sessionStorage.getItem(storageKey);
-    window.sessionStorage.removeItem(storageKey);
-    if (!rawFallback) return null;
-
-    const parsedFallback = JSON.parse(rawFallback) as Order;
-    if (String(parsedFallback.databaseId ?? '') !== String(params.orderId ?? '')) return null;
-
-    const requestOrderKey = typeof query.key === 'string' ? query.key : null;
-    if (requestOrderKey && parsedFallback.orderKey && parsedFallback.orderKey !== requestOrderKey) return null;
-
-    return parsedFallback;
-  } catch {
-    window.sessionStorage.removeItem(storageKey);
-    return null;
-  }
-};
-
-const clearCartIfNeeded = async () => {
-  if (hasClearedCart.value || !isCheckoutPage.value || !order.value) return;
-  hasClearedCart.value = true;
-  await emptyCart();
-  await refreshCart();
-};
-
-onBeforeMount(() => {
-  const shouldCloseChildWindow = isCheckoutPage.value && !!(query.cancel_order || query.from_paypal || query.PayerID);
-
-  if (!shouldCloseChildWindow) {
-    order.value = readStoredOrderFallback();
-  }
-
-  /**
-   * This is to close the child PayPal window we open on the checkout page.
-   * It will fire off an event that redirects the parent window to the order summary page.
-   */
-  if (shouldCloseChildWindow) window.close();
-});
+const orderIsNotCompleted = computed<boolean>(() => order.value?.status !== 'PAID');
+const hasDiscount = computed<boolean>(() => false);
+const downloadableItems = computed(() => []);
+let orderRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+let orderRefreshAttempts = 0;
 
 onMounted(async () => {
   await getOrder();
-
-  // Clear the cart once the order is confirmed to be loaded.
-  await clearCartIfNeeded();
-
-  /**
-   * WooCommerce sometimes takes a while to update the order status.
-   * This is a workaround to fetch the order again after a delay.
-   * The length of the delay might need to be adjusted depending on your server.
-   */
-
-  if (isCheckoutPage.value && fetchDelay.value && orderIsNotCompleted.value) {
-    setTimeout(() => {
-      getOrder();
-    }, delayLength);
-  }
+  if (order.value?.status === 'PAID') await refreshCart();
+  else scheduleOrderRefresh();
 });
 
-watch(
-  () => cart.value,
-  () => {
-    void clearCartIfNeeded();
-  },
-  { immediate: true },
-);
+onBeforeUnmount(() => {
+  if (orderRefreshTimer) clearTimeout(orderRefreshTimer);
+});
+
+function scheduleOrderRefresh(): void {
+  if (!isCheckoutPage.value || order.value?.status !== 'PENDING' || orderRefreshAttempts >= 30) return;
+  orderRefreshTimer = setTimeout(() => void refreshPaymentStatus(), 3000);
+}
+
+async function refreshPaymentStatus(): Promise<void> {
+  orderRefreshAttempts += 1;
+  const { data, error } = await supabase.from('orders').select('status').eq('id', String(params.orderId)).maybeSingle();
+  if (error) {
+    console.error('[order] Could not refresh payment status:', error);
+    scheduleOrderRefresh();
+    return;
+  }
+  if (data?.status === 'pending') {
+    scheduleOrderRefresh();
+    return;
+  }
+  await getOrder();
+  if (data?.status === 'paid') await refreshCart();
+}
 
 async function getOrder() {
   try {
-    const { customer } = await gql.getOrder({ id: String(params.orderId) });
-    const fetchedOrder = customer?.orders?.nodes?.[0];
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) throw new Error('Sign in to view this order.');
+    const { data: orderRow, error: orderError } = await supabase
+      .from('orders')
+      .select('id,status,total,subtotal,shipping,currency,created_at')
+      .eq('id', String(params.orderId))
+      .eq('user_id', userData.user.id)
+      .maybeSingle();
+    if (orderError) throw new Error(orderError.message);
+    if (!orderRow) throw new Error('Could not find order.');
 
-    if (fetchedOrder) {
-      order.value = fetchedOrder;
-      errorMessage.value = '';
-    } else if (!order.value) {
-      errorMessage.value = 'Could not find order';
-    }
+    const { data: itemRows, error: itemsError } = await supabase
+      .from('order_items')
+      .select('id,product_id,name,unit_price,quantity')
+      .eq('order_id', String(params.orderId));
+    if (itemsError) throw new Error(itemsError.message);
+    const productIds = (itemRows ?? []).map((item) => String(item.product_id));
+    const products = await getProductsByIds(productIds);
+    const productsById = new Map(products.map((product) => [product.id, product]));
+    const formattedMoney = (value: number) =>
+      new Intl.NumberFormat('en-KE', { style: 'currency', currency: orderRow.currency }).format(value);
+    const total = Number(orderRow.total);
+    const subtotal = Number(orderRow.subtotal);
+    order.value = {
+      id: orderRow.id,
+      databaseId: orderRow.id,
+      status: String(orderRow.status).toUpperCase(),
+      total: formattedMoney(total),
+      rawTotal: String(total),
+      subtotal: formattedMoney(subtotal),
+      totalTax: formattedMoney(0),
+      shippingTotal: formattedMoney(Number(orderRow.shipping)),
+      discountTotal: formattedMoney(0),
+      date: orderRow.created_at,
+      paymentMethodTitle: 'Paystack',
+      lineItems: {
+        nodes: (itemRows ?? []).map((item) => ({
+          id: String(item.id),
+          quantity: Number(item.quantity),
+          total: formattedMoney(Number(item.unit_price) * Number(item.quantity)),
+          product: {
+            node: productsById.get(String(item.product_id)) ?? {
+              id: String(item.product_id),
+              databaseId: String(item.product_id),
+              name: item.name,
+              slug: '',
+            },
+          },
+        })),
+      },
+    } as Order;
+    errorMessage.value = '';
   } catch (err: unknown) {
-    if (!order.value) {
-      errorMessage.value = getErrorMessage(err) || 'Could not find order';
-    }
+    if (!order.value) errorMessage.value = getErrorMessage(err) || 'Could not find order';
   }
   isLoaded.value = true;
 }
 
 const refreshOrder = async () => {
+  if (orderRefreshTimer) clearTimeout(orderRefreshTimer);
   isLoaded.value = false;
   await getOrder();
+  if (order.value?.status === 'PAID') await refreshCart();
+  else {
+    orderRefreshAttempts = 0;
+    scheduleOrderRefresh();
+  }
 };
 
 useSeoMeta({

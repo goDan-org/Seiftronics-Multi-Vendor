@@ -10,8 +10,6 @@ const { cart, isCartMutating } = useCart();
       <CartCard v-for="item in cart.contents.nodes" :key="item.key" :item />
     </ul>
 
-    <AddCoupon class="my-8" />
-
     <div class="grid gap-1 text-sm font-semibold text-gray-500">
       <div class="flex justify-between">
         <span>{{ $t('shop.subtotal') }}</span>
@@ -21,12 +19,6 @@ const { cart, isCartMutating } = useCart();
         <span>{{ $t('general.shipping') }}</span>
         <span class="text-gray-800 tabular-nums"> {{ Number.parseFloat(cart.shippingTotal) > 0 ? '+' : '' }} <span v-html="cart.shippingTotal"></span> </span>
       </div>
-      <Transition name="scale-y" mode="out-in">
-        <div v-if="cart && cart.appliedCoupons" class="flex justify-between">
-          <span>{{ $t('shop.discount') }}</span>
-          <span class="text-primary tabular-nums">- <span v-html="cart.discountTotal"></span></span>
-        </div>
-      </Transition>
       <div class="flex justify-between mt-4 pt-2 border-t border-gray-200">
         <span class="text-base">{{ $t('shop.total') }}</span>
         <span class="text-xl font-bold text-gray-900 tabular-nums" v-html="cart.total"></span>

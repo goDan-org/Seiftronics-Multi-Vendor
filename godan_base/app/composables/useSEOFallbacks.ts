@@ -1,9 +1,9 @@
-import type { ProductDetail, WooNuxtSEOItem } from '#types/gql';
+import type { ProductDetail } from '#types/gql';
 
 import type { SeoHeadData } from '#types/seo-provider';
 
 export function useSEOFallbacks(info: ProductDetail, path: string): SeoHeadData {
-  const { frontEndUrl, stripHtml, wooNuxtSEO } = useHelpers();
+  const { frontEndUrl, stripHtml, socialSeoAccounts } = useHelpers();
   const img = useImage();
 
   const title = info.name || 'goDan';
@@ -25,8 +25,8 @@ export function useSEOFallbacks(info: ProductDetail, path: string): SeoHeadData 
   const twitterImage = makeAbsolute(twitterImageSrc);
   const description = stripHtml(info.shortDescription || info.description || '');
 
-  const facebook = (wooNuxtSEO as WooNuxtSEOItem[] | undefined)?.find((item) => item?.provider === 'facebook') ?? null;
-  const xAccount = (wooNuxtSEO as WooNuxtSEOItem[] | undefined)?.find((item) => item?.provider === 'x' || item?.provider === 'twitter') ?? null;
+  const facebook = socialSeoAccounts.find((item) => item?.provider === 'facebook') ?? null;
+  const xAccount = socialSeoAccounts.find((item) => item?.provider === 'x' || item?.provider === 'twitter') ?? null;
 
   const meta = [
     description ? { name: 'description' as const, content: description } : undefined,

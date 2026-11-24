@@ -74,7 +74,7 @@
 <script setup lang="ts">
 const { viewer, customer } = useAuth();
 const { t } = useI18n();
-const gql = useWooGraphQL();
+const { updateProfile } = useAuth();
 
 const loading = ref<boolean>(false);
 const button = ref<{ text: string; color: string }>({ text: t('account.updateDetails'), color: 'bg-primary hover:bg-primary-dark' });
@@ -87,12 +87,14 @@ async function saveChanges() {
 
   loading.value = true;
   button.value.text = t('account.updating');
-  const firstName = customer.value.firstName;
-  const lastName = customer.value.lastName;
+  const firstName = customer.value.firstName ?? '';
+  const lastName = customer.value.lastName ?? '';
+  const email = customer.value.email;
   try {
-    const { updateCustomer } = await gql.UpdateCustomer({ input: { id: viewer.value.id, firstName, lastName } });
-    if (updateCustomer) button.value = { text: t('account.updateSuccess'), color: 'bg-green-500' };
-  } catch {
+    await updateProfile({ firstName, lastName, email });
+    button.value = { text: t('account.updateSuccess'), color: 'bg-green-500' };
+  } catch (error) {
+    console.error('[profile] Could not update personal details:', error);
     button.value = { text: t('account.failed'), color: 'bg-red-500' };
   }
 

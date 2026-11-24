@@ -5,14 +5,15 @@ const { setProducts, updateProductList } = useProducts();
 const route = useRoute();
 const { storeSettings } = useAppConfig();
 
-const { data, error, status } = await useAsyncGql('getProducts');
-const allProducts = computed<Product[]>(() => (data.value?.products?.nodes ?? []) as Product[]);
+const { getProducts } = useStorefrontData();
+const { data: allProducts, error, status } = await useAsyncData('products', () => getProducts());
+const productList = computed<Product[]>(() => allProducts.value ?? []);
 const isLoading = computed<boolean>(() => status.value === 'idle' || status.value === 'pending');
 const hasError = computed<boolean>(() => Boolean(error.value));
-const hasProducts = computed<boolean>(() => allProducts.value.length > 0);
+const hasProducts = computed<boolean>(() => productList.value.length > 0);
 
 watchEffect(() => {
-  setProducts(allProducts.value);
+  setProducts(productList.value);
 });
 
 onMounted(() => {

@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import type { WooNuxtSEOItem } from '#types/gql';
-
-const { wooNuxtSEO } = useHelpers();
+const { socialSeoAccounts } = useHelpers();
 const socialItems = computed(() =>
-  ((wooNuxtSEO as WooNuxtSEOItem[] | undefined) ?? []).map((item) => {
+  socialSeoAccounts.map((item) => {
     const provider = item.provider.toLowerCase();
     const isX = provider === 'x' || provider === 'twitter';
 

@@ -79,9 +79,8 @@
 </template>
 
 <script setup lang="ts">
-const { viewer, loginUser } = useAuth();
+const { viewer, changePassword } = useAuth();
 const { t } = useI18n();
-const gql = useWooGraphQL();
 
 const password = ref<{ new: string; confirm: string }>({ new: '', confirm: '' });
 const loading = ref<boolean>(false);
@@ -102,22 +101,12 @@ const updatePassword = async () => {
 
   try {
     loading.value = true;
-    const { updateCustomer } = await gql.UpdateCustomer({ input: { id: viewer.value.id, password: password.value.new } });
-    if (updateCustomer) {
-      button.value = { text: t('account.updateSuccess'), color: 'bg-green-500' };
-      const { success, error } = await loginUser({ username: viewer.value.username, password: password.value.new });
-      if (error) {
-        errorMessage.value = error;
-        button.value = { text: t('account.failed'), color: 'bg-red-500' };
-      }
-      if (success) {
-        password.value = { new: '', confirm: '' };
-      }
-    }
+    await changePassword(password.value.new);
+    button.value = { text: t('account.updateSuccess'), color: 'bg-green-500' };
+    password.value = { new: '', confirm: '' };
   } catch (error) {
     console.error(error);
-    const gqlError = (error as { gqlErrors?: Array<{ message?: string }> } | null)?.gqlErrors?.[0]?.message;
-    errorMessage.value = gqlError || 'An error occurred. Please try again.';
+    errorMessage.value = error instanceof Error ? error.message : 'An error occurred. Please try again.';
     button.value = { text: t('account.failed'), color: 'bg-red-500' };
   }
 

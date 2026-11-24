@@ -22,8 +22,8 @@ export function useWishlist() {
    * @param {number} databaseId
    * @example removeFromWishlist(123) - Removes the product with the databaseId of 123
    */
-  function removeFromWishlist(databaseId: number): void {
-    theList.value = theList.value.filter((item) => item.databaseId !== databaseId);
+  function removeFromWishlist(databaseId: string | number): void {
+    theList.value = theList.value.filter((item) => String(item.databaseId) !== String(databaseId));
     if (import.meta.client) localStorage.setItem('wishlist', JSON.stringify(theList.value));
   }
 
@@ -32,7 +32,8 @@ export function useWishlist() {
    * @param {number} databaseId - The databaseId of the item to check
    * @returns {boolean} - Returns true if the item is in the list
    */
-  const isInList = (databaseId?: number) => (databaseId ? theList.value.some((item) => item.databaseId === databaseId) : false);
+  const isInList = (databaseId?: string | number) =>
+    databaseId ? theList.value.some((item) => String(item.databaseId) === String(databaseId)) : false;
 
   /**
    * Check if the list is empty

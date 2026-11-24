@@ -6,9 +6,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 const { resolve } = createResolver(import.meta.url);
 
-const gqlHost = process.env.GQL_HOST || 'http://localhost:4000/graphql';
-const appHost = process.env.APP_HOST || new URL(gqlHost).origin;
-
 // ISR configuration for large catalogs
 const parsedCatalogIsrTtl = Number.parseInt(process.env.CATALOG_ISR_TTL || '3600', 10);
 const catalogIsrTtl = Number.isFinite(parsedCatalogIsrTtl) && parsedCatalogIsrTtl > 0 ? parsedCatalogIsrTtl : 3600;
@@ -32,7 +29,7 @@ export default defineNuxtConfig({
     optimizeDeps: {
       // @nuxtjs/i18n imports the #components alias, which Vite's dependency scan cannot resolve
       noDiscovery: true,
-      include: ['@stripe/stripe-js/pure', '@vueuse/core', 'graphql-request', 'graphql-tag', 'reka-ui', 'tailwind-merge', 'workbox-window'],
+      include: ['@vueuse/core', 'reka-ui', 'tailwind-merge', 'workbox-window'],
     },
   },
 
@@ -48,11 +45,8 @@ export default defineNuxtConfig({
   },
 
   plugins: [
+    resolve('./app/plugins/supabase.ts'),
     resolve('./app/plugins/init.ts'),
-    resolve('./app/plugins/payment-gateways/stripe.ts'),
-    resolve('./app/plugins/payment-gateways/paypal.ts'),
-    resolve('./app/plugins/payment-gateways/cod.ts'),
-    resolve('./app/plugins/payment-gateways/cheque.ts'),
   ],
 
   components: [{ path: resolve('./app/components'), pathPrefix: false }],
@@ -90,7 +84,6 @@ export default defineNuxtConfig({
   },
 
   modules: [
-    resolve('./modules/woonuxt-bridge.ts'),
     '@nuxt/icon',
     ['@nuxt/image', { provider: getImageProvider(), format: ['avif', 'webp'] }],
     '@nuxtjs/i18n',
@@ -102,32 +95,29 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
+      PRIMARY_COLOR: process.env.PRIMARY_COLOR || '#7f54b2',
+      PRODUCTS_PER_PAGE: Number(process.env.NUXT_PUBLIC_PRODUCTS_PER_PAGE) || 24,
+      MAX_PRICE: 1000000,
+      CURRENCY_CODE: 'KES',
+      CURRENCY_SYMBOL: 'KSh',
+      SITE_URL: process.env.NUXT_PUBLIC_SITE_URL || 'https://godan.co.ke',
+      LOGO: '',
+      SOCIAL_SEO_ACCOUNTS: [],
       supabase: {
         url: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
         anonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || '',
       },
       apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
-      'graphql-client': {
-        clients: {
-          default: {
-            host: gqlHost,
-            headers: { Origin: appHost },
-            tokenStorage: false,
-            fetchOptions: {
-              mode: 'cors',
-              credentials: 'include',
-            },
-          },
-        },
-      },
+      authProviders: (process.env.NUXT_PUBLIC_AUTH_PROVIDERS || '')
+        .split(',')
+        .map((provider) => provider.trim().toLowerCase())
+        .filter(Boolean),
     },
   },
 
   alias: {
     '#constants': resolve('./app/constants'),
     '#types': resolve('./app/types'),
-    '#gql': resolve('./app/gql'),
-    '#gql/default': resolve('./app/gql/default.ts'),
   },
 
   hooks: {
@@ -160,9 +150,6 @@ export default defineNuxtConfig({
         'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
       },
     },
-    // Serve the LCP-critical homepage from the CDN instead of fetching catalog data per request.
-    '/': { prerender: true },
-    '/categories': { prerender: true },
     // Disable prerendering for dynamic checkout/order pages
     '/checkout/order-received/**': { prerender: false },
     '/order-summary/**': { prerender: false },

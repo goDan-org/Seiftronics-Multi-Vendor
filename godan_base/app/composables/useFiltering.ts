@@ -8,7 +8,6 @@ import type { Product } from '#types/gql';
 export function useFiltering() {
   const route = useRoute();
   const router = useRouter();
-  const runtimeConfig = useRuntimeConfig(); // Declare a variable for the runtime config and the filter and order functions
   const { updateProductList } = useProducts();
 
   const filterQuery = computed(() => (typeof route.query.filter === 'string' ? route.query.filter : ''));
@@ -98,21 +97,11 @@ export function useFiltering() {
       const starRating = getFilter('rating') || [];
       const ratingCondition = starRating.length ? (product?.averageRating || 0) >= Number.parseFloat(starRating[0] as string) : true;
 
-      // Product attribute filters
-      const globalProductAttributes = runtimeConfig?.public?.GLOBAL_PRODUCT_ATTRIBUTES?.map((attribute: any) => attribute.slug) || [];
-      const attributeCondition = globalProductAttributes
-        .map((attribute: string) => {
-          const attributeValues = getFilter(attribute) || [];
-          if (!attributeValues.length) return true;
-          return product.terms?.nodes?.find((node: any) => node.taxonomyName === attribute && attributeValues.includes(node.slug));
-        })
-        .every(Boolean);
-
       // onSale filter
       const onSale = getFilter('sale');
       const saleItemsOnlyCondition = onSale.length ? product.onSale : true;
 
-      return ratingCondition && priceCondition && attributeCondition && categoryCondition && saleItemsOnlyCondition;
+      return ratingCondition && priceCondition && categoryCondition && saleItemsOnlyCondition;
     });
   }
 

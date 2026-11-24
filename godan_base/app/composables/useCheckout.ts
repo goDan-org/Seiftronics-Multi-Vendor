@@ -1,259 +1,75 @@
-import type { Address, CheckoutInput, CreateAccountInput, UpdateCustomerInput } from '#types/gql';
-
-import type { CheckoutMutation } from '#gql/default';
-
-type CheckoutOrder = NonNullable<CheckoutMutation['checkout']>;
+import type { PaymentGateway } from '#types/gql';
 
 export function useCheckout() {
-  const nuxtApp = useNuxtApp();
-  const { customer, loginUser } = useAuth();
+  const { customer, viewer } = useAuth();
   const { cart, refreshCart, isUpdatingCart } = useCart();
-  const gql = useWooGraphQL();
-
-  const resolvePaymentMethodId = (paymentMethod: unknown): string => {
-    if (typeof paymentMethod === 'string') return paymentMethod;
-    if (paymentMethod && typeof paymentMethod === 'object' && 'id' in paymentMethod) {
-      return String((paymentMethod as { id?: string | null }).id ?? '');
-    }
-
-    return '';
-  };
-
-  const orderInput = useState<any>('orderInput', () => {
-    return {
-      customerNote: '',
-      paymentMethod: '',
-      createAccount: false,
-      username: '',
-      password: '',
-      shipToDifferentAddress: false,
-      metaData: [{ key: 'order_via', value: 'goDan' }],
-    };
-  });
-
+  const supabase = useSupabase();
+  const runtimeConfig = useRuntimeConfig();
+  const orderInput = useState<{
+    customerNote: string;
+    paymentMethod: string | PaymentGateway;
+    shipToDifferentAddress: boolean;
+  }>('orderInput', () => ({
+    customerNote: '',
+    paymentMethod: 'paystack',
+    shipToDifferentAddress: false,
+  }));
   const isProcessingOrder = useState<boolean>('isProcessingOrder', () => false);
   const checkoutError = ref<string | null>(null);
 
-  // Helper function to build checkout payload
-  const buildCheckoutPayload = (isPaid = false): CheckoutInput => {
-    const { username, password, shipToDifferentAddress } = orderInput.value;
-    const shippingSource = customer.value?.shipping ?? customer.value?.billing;
-    const billingSource = shipToDifferentAddress ? customer.value?.billing : shippingSource;
-    const billing = billingSource;
-    const shipping = shipToDifferentAddress ? shippingSource : billingSource;
-    const paymentMethodId = resolvePaymentMethodId(orderInput.value.paymentMethod);
-
-    const payload: CheckoutInput = {
-      billing,
-      shipping,
-      shippingMethod: cart.value?.chosenShippingMethods,
-      metaData: orderInput.value.metaData,
-      paymentMethod: paymentMethodId,
-      customerNote: orderInput.value.customerNote,
-      shipToDifferentAddress,
-      transactionId: orderInput.value.transactionId,
-      isPaid,
-    };
-
-    // Handle account creation
-    if (orderInput.value.createAccount) {
-      payload.account = { username, password } as CreateAccountInput;
-    } else {
-      payload.account = null;
-    }
-
-    return payload;
+  const resolvePaymentMethodId = (paymentMethod: unknown): string => {
+    if (typeof paymentMethod === 'string') return paymentMethod;
+    if (paymentMethod && typeof paymentMethod === 'object' && 'id' in paymentMethod) return String(paymentMethod.id ?? '');
+    return '';
   };
 
-  // Helper function to check if payment method is PayPal
-  const isPayPalPayment = (): boolean => {
-    const paymentId = resolvePaymentMethodId(orderInput.value.paymentMethod);
-    return paymentId === 'paypal' || paymentId === 'ppcp-gateway';
-  };
-
-  const createOrderFallbackKey = (checkoutOrder: CheckoutOrder['order'], orderId: string, orderKey: string): string => {
-    if (!import.meta.client) return '';
-
-    try {
-      const fallbackOrder = {
-        ...checkoutOrder,
-        databaseId: Number.parseInt(orderId, 10),
-        orderKey,
-      };
-      const fallbackKey = `woonuxt-order-${orderId}-${Date.now()}-${crypto.randomUUID()}`;
-
-      window.localStorage.setItem(`woonuxt:order-fallback:${fallbackKey}`, JSON.stringify(fallbackOrder));
-      return fallbackKey;
-    } catch {
-      return '';
-    }
-  };
-
-  // Helper function to handle PayPal redirect
-  const handlePayPalRedirect = async (checkout: CheckoutOrder, orderId: string, orderKey: string, fallbackOrderKey = ''): Promise<void> => {
-    // Wrapped with runWithContext: this is invoked via `await handlePayPalRedirect(...)` from processCheckout
-    // after the checkout mutation has already awaited, where the ambient Nuxt instance can otherwise be
-    // lost on the client. See NUXT_E1001.
-    return nuxtApp.runWithContext(async () => {
-      const { replaceQueryParam } = useHelpers();
-      const router = useRouter();
-
-      const frontEndUrl = window.location.origin;
-      let redirectUrl = checkout?.redirect ?? '';
-      const fallbackOrderQuery = fallbackOrderKey ? `&order_fallback_key=${fallbackOrderKey}` : '';
-
-      const payPalReturnUrl = `${frontEndUrl}/checkout/order-received/${orderId}/?key=${orderKey}&from_paypal=true${fallbackOrderQuery}`;
-      const payPalCancelUrl = `${frontEndUrl}/checkout/?cancel_order=true&from_paypal=true`;
-
-      redirectUrl = replaceQueryParam('return', payPalReturnUrl, redirectUrl);
-      redirectUrl = replaceQueryParam('cancel_return', payPalCancelUrl, redirectUrl);
-      redirectUrl = replaceQueryParam('bn', 'goDan_Cart', redirectUrl);
-
-      const isPayPalWindowClosed = await openPayPalWindow(redirectUrl);
-
-      if (isPayPalWindowClosed) {
-        void router.push(`/checkout/order-received/${orderId}/?key=${orderKey}&fetch_delay=true${fallbackOrderQuery}`);
-      } else {
-        // Popup was blocked: continue in this tab. PayPal returns to the order-received URL set above.
-        window.location.href = redirectUrl;
-      }
-    });
-  };
-
-  // Helper function to handle post-checkout account creation
-  const handleAccountCreation = async (): Promise<void> => {
-    if (orderInput.value.createAccount) {
-      const { username, password } = orderInput.value;
-      await loginUser({ username, password });
-    }
-  };
-
-  // Helper function to finalize checkout
-  const finalizeCheckout = (checkout: CheckoutOrder | null | undefined): void => {
-    if (checkout?.result !== 'success' && !checkout?.order?.databaseId) {
-      checkoutError.value = 'There was an error processing your order. Please try again.';
-    }
-  };
-
-  // if Country or State are changed, calculate the shipping rates again
-  async function updateShippingLocation() {
+  const updateShippingLocation = async (): Promise<void> => {
+    if (!viewer.value?.id) return;
     isUpdatingCart.value = true;
-
     try {
-      const pickLocation = (address: Address | null | undefined): Partial<Address> => {
-        if (!address) return {};
-        const { address1, address2, city, country, postcode, state } = address;
-        return { address1, address2, city, country, postcode, state };
-      };
-
-      if (!orderInput.value.shipToDifferentAddress && customer.value?.billing) {
-        if (!customer.value.shipping) {
-          customer.value.shipping = { ...customer.value.billing };
-        } else {
-          Object.assign(customer.value.shipping, { ...customer.value.billing });
-        }
-      }
-
-      const shippingSource = customer.value?.shipping ?? customer.value?.billing;
-      const billingSource = orderInput.value.shipToDifferentAddress ? customer.value?.billing : shippingSource;
-
-      const shipping = pickLocation(shippingSource);
-      const billing = pickLocation(billingSource);
-
-      const { updateCustomer } = await gql.UpdateCustomer({
-        input: {
-          shipping,
-          billing,
-        } as UpdateCustomerInput,
+      await useAuth().updateProfile({
+        billing: customer.value.billing ?? {},
+        shipping: customer.value.shipping ?? customer.value.billing ?? {},
       });
-
-      if (!updateCustomer) {
-        console.warn('[updateShippingLocation] updateCustomer returned null/false');
-      }
-
       await refreshCart();
-    } catch (error) {
-      console.error('Error updating shipping location:', error);
     } finally {
       isUpdatingCart.value = false;
     }
-  }
+  };
 
-  async function openPayPalWindow(redirectUrl: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      const width = 750;
-      const height = 750;
-      const left = window.innerWidth / 2 - width / 2;
-      const top = window.innerHeight / 2 - height / 2 + 80;
-      const payPalWindow = window.open(redirectUrl, '', `width=${width},height=${height},top=${top},left=${left}`);
-      if (!payPalWindow) {
-        resolve(false);
-        return;
-      }
-      const timer = setInterval(() => {
-        if (payPalWindow?.closed) {
-          clearInterval(timer);
-          resolve(true);
-        }
-      }, 500);
-    });
-  }
-
-  const processCheckout = async (isPaid = false): Promise<CheckoutOrder | null> => {
-    // Captured before any `await` so it remains a plain reference; router.push() itself doesn't
-    // require an active Nuxt instance once obtained (it's a Vue Router API), but calling useRouter()
-    // itself must happen synchronously here.
-    const router = useRouter();
-
+  const processCheckout = async (): Promise<void> => {
     isProcessingOrder.value = true;
     checkoutError.value = null;
-
     try {
-      // Build checkout payload
-      const checkoutPayload = buildCheckoutPayload(isPaid);
+      if (!viewer.value?.id) throw new Error('Sign in before placing your order.');
+      if (!cart.value || cart.value.isEmpty || !cart.value.contents?.nodes?.length) throw new Error('Your cart is empty.');
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error('Your sign-in session has expired. Sign in again to continue.');
 
-      // Process the checkout
-      const { checkout } = await gql.Checkout(checkoutPayload);
+      const apiBase = runtimeConfig.public.apiBase?.replace(/\/$/, '');
+      if (!apiBase) throw new Error('Payment API is not configured. Set NUXT_PUBLIC_API_BASE before checking out.');
 
-      if (checkout?.result !== 'success') {
-        throw new Error('Your order could not be confirmed. If you already paid, contact the shop before attempting another payment.');
-      }
+      const items = cart.value.contents.nodes.map((item) => ({
+        productId: String(item?.product?.node?.id ?? ''),
+        quantity: Number(item?.quantity ?? 0),
+      }));
+      const shippingAddress = orderInput.value.shipToDifferentAddress ? customer.value.shipping : customer.value.billing;
+      const response = await $fetch<{ orderId: string; authorizationUrl: string }>(`${apiBase}/api/payments/paystack/initialize`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+        body: {
+          items,
+          shippingAddress: shippingAddress ?? {},
+          billingAddress: customer.value.billing ?? {},
+          customerNote: orderInput.value.customerNote,
+        },
+      });
 
-      // Handle account creation if requested
-      await handleAccountCreation();
-
-      const orderId = checkout?.order?.databaseId?.toString();
-      const orderKey = checkout?.order?.orderKey;
-
-      // Ensure we have required order details
-      if (!orderId || !orderKey) {
-        if (checkout?.redirect && import.meta.client) {
-          finalizeCheckout(checkout);
-          window.location.href = checkout.redirect;
-          return checkout;
-        }
-        throw new Error('Order ID or order key is missing from checkout response');
-      }
-
-      const fallbackOrderKey = createOrderFallbackKey(checkout?.order, orderId, orderKey);
-      const fallbackOrderQuery = fallbackOrderKey ? `&order_fallback_key=${fallbackOrderKey}` : '';
-
-      // Handle PayPal redirect if needed
-      if (checkout?.redirect && isPayPalPayment()) {
-        await handlePayPalRedirect(checkout, orderId, orderKey, fallbackOrderKey);
-      } else {
-        // Standard redirect to order received page
-        void router.push(`/checkout/order-received/${orderId}/?key=${orderKey}${fallbackOrderQuery}`);
-      }
-
-      // Finalize the checkout
-      finalizeCheckout(checkout);
-
-      return checkout;
-    } catch (error: unknown) {
-      console.error('Checkout error:', error);
-      checkoutError.value = error instanceof Error && error.message ? error.message : 'An error occurred during checkout. Please try again.';
-      return null;
+      if (!response.authorizationUrl || !response.orderId) throw new Error('Payment provider returned an incomplete checkout response.');
+      window.location.assign(response.authorizationUrl);
+    } catch (error) {
+      console.error('[checkout] Could not start payment:', error);
+      checkoutError.value = error instanceof Error ? error.message : 'Could not start checkout. Please try again.';
     } finally {
       isProcessingOrder.value = false;
     }

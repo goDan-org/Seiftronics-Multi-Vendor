@@ -1,17 +1,16 @@
 <script lang="ts" setup>
-import { StockStatusEnum, ProductTypesEnum, type AddToCartInput, type ProductAttributeInput } from '#gql/default';
-import type { ExternalProduct, ProductDetail, Variation, VariationAttribute } from '#types/gql';
+import { ProductTypesEnum, StockStatusEnum, type AddToCartInput, type ProductAttributeInput, type ExternalProduct, type ProductDetail, type Variation, type VariationAttribute } from '#types/gql';
 
 const route = useRoute();
 const { storeSettings } = useAppConfig();
 const { addToCart, isUpdatingCart, isAddingToCart, isOptimisticCartMode } = useCart();
-const { frontEndUrl, getErrorMessage } = useHelpers();
+const { getErrorMessage } = useHelpers();
 const { t } = useI18n();
-const gql = useWooGraphQL();
+const { getProduct } = useStorefrontData();
 const slug = route.params.slug as string;
 
-const { data, error } = await useAsyncGql('getProduct', { slug, frontEndUrl });
-const product = ref<ProductDetail | null>(data.value?.product ?? null);
+const { data, error } = await useAsyncData(`product-${slug}`, () => getProduct(slug));
+const product = ref<ProductDetail | null>(data.value ?? null);
 const quantity = ref<number>(1);
 const activeVariation = ref<Variation | null>(null);
 const variation = ref<VariationAttribute[]>([]);
@@ -194,7 +193,7 @@ const selectProductInput = computed<AddToCartInput>(() => {
     quantity: quantity.value,
   };
 
-  if (activeVariation.value) input.variationId = activeVariation.value.databaseId;
+  if (activeVariation.value?.databaseId !== undefined) input.variationId = activeVariation.value.databaseId;
   else if (attrValues.value.length) input.variation = attrValues.value;
 
   return input;
@@ -208,7 +207,7 @@ const handleAddToCart = (): void => {
 const updateSelectedVariations = (variations: VariationAttribute[]): void => {
   if (!product.value?.variations) return;
 
-  attrValues.value = variations.map((el) => ({ attributeName: el.name || '', attributeValue: el.value }));
+  attrValues.value = variations.map((el) => ({ attributeName: el.name || '', attributeValue: el.value || '' }));
   activeVariation.value = findMatchingVariation(variations);
   variation.value = variations;
 
@@ -253,13 +252,8 @@ const mergeLiveStockStatus = (payload: ProductDetail): void => {
 };
 
 const refreshStockStatus = async (): Promise<void> => {
-  try {
-    const { product } = await gql.getStockStatus({ slug });
-    if (product) mergeLiveStockStatus(product as ProductDetail);
-  } catch (error: any) {
-    const errorMessage = error?.gqlErrors?.[0]?.message;
-    if (errorMessage) console.error(errorMessage);
-  }
+  const updatedProduct = await getProduct(slug);
+  if (updatedProduct) mergeLiveStockStatus(updatedProduct);
 };
 
 onMounted(() => {
@@ -312,7 +306,6 @@ const addToCartLoading = computed(() => (isOptimisticCartMode.value ? false : is
             <div class="flex-1">
               <h1 class="flex flex-wrap items-center gap-2 mb-2 text-2xl font-sesmibold">
                 {{ displayProduct.name }}
-                <LazyWPAdminLink :link="`/wp-admin/post.php?post=${product.databaseId}&action=edit`">Edit</LazyWPAdminLink>
               </h1>
               <StarRating v-if="storeSettings.showReviews" :rating="averageRating" :count="reviewCount" />
             </div>

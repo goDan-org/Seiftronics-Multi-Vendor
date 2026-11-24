@@ -6,10 +6,7 @@
     "paths": {
       "#types/*": ["./app/types/*"],
       "#constants": ["./app/constants/index.ts"],
-      "#constants/*": ["./app/constants/*"],
-      "#gql": ["./app/gql/index.ts"],
-      "#gql/default": ["./app/gql/default.ts"],
-      "#gql/*": ["./app/gql/*"]
+      "#constants/*": ["./app/constants/*"]
     },
     "allowJs": true,
     "types": ["@nuxt/image", "@nuxtjs/i18n"],

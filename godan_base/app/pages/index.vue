@@ -1,14 +1,14 @@
 <script lang="ts" setup>
-import { ProductsOrderByEnum } from '#gql/default';
 const { siteName, description, shortDescription, siteImage } = useAppConfig();
+const { getCategories, getProducts } = useStorefrontData();
 
-const [{ data }, { data: productData }] = await Promise.all([
-  useAsyncGql('getProductCategories', { first: 6 }),
-  useAsyncGql('getProducts', { first: 5, orderby: ProductsOrderByEnum.Popularity }),
+const [{ data: categoriesData }, { data: productsData }] = await Promise.all([
+  useAsyncData('home-categories', () => getCategories()),
+  useAsyncData('home-products', () => getProducts()),
 ]);
 
-const productCategories = data.value?.productCategories?.nodes || [];
-const popularProducts = productData.value?.products?.nodes || [];
+const productCategories = computed(() => categoriesData.value?.slice(0, 6) ?? []);
+const popularProducts = computed(() => productsData.value?.slice(0, 5) ?? []);
 
 useSeoMeta({
   title: `Home`,

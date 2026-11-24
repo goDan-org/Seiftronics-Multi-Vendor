@@ -1,7 +1,3 @@
-[template.environment]
-  GQL_HOST = "WordPress URL http://example.com"
-  NUXT_IMAGE_DOMAINS = "Comma separated list of domains. example.com,example2.com"
-
 [build.environment]
   NUXT_IMAGE_PROVIDER = "netlify"
   NITRO_PRESET = "static"

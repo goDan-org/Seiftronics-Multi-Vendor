@@ -7,13 +7,14 @@ const route = useRoute();
 const routeSlug = route.params.slug ?? route.params.categorySlug;
 const slug = Array.isArray(routeSlug) ? routeSlug[0] : routeSlug;
 
-const { data, error, status } = await useAsyncGql('getProducts', { slug: slug ? [slug] : undefined });
-const productsInCategory = computed<Product[]>(() => (data.value?.products?.nodes ?? []) as Product[]);
+const { getProducts } = useStorefrontData();
+const { data: productsInCategory, error, status } = await useAsyncData(`products-category-${slug}`, () => getProducts(slug));
+const productList = computed<Product[]>(() => productsInCategory.value ?? []);
 const isLoading = computed<boolean>(() => status.value === 'idle' || status.value === 'pending');
 const hasError = computed<boolean>(() => Boolean(error.value));
 
 watchEffect(() => {
-  setProducts(productsInCategory.value);
+  setProducts(productList.value);
 });
 
 onMounted(() => {
@@ -38,7 +39,7 @@ useHead({
   <div v-if="isLoading" class="container flex items-center justify-center min-h-96">
     <LoadingIcon size="32" stroke="3" />
   </div>
-  <div v-else-if="productsInCategory.length" class="container flex items-start gap-16">
+  <div v-else-if="productList.length" class="container flex items-start gap-16">
     <Filters v-if="storeSettings.showFilters" :hide-categories="true" />
 
     <div class="w-full">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { StockStatusEnum } from '#gql/default';
+import { StockStatusEnum } from '#types/gql';
 
 defineProps({
   stockStatus: { type: String, required: true },

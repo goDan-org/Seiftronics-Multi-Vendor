@@ -1,24 +1,27 @@
 <script setup lang="ts">
 const { viewer } = useAuth();
-const gql = useWooGraphQL();
 
-const props = defineProps({
-  reviews: { type: Object, default: null },
-  productId: { type: Number, default: null },
-  reviewCount: { type: Number, default: null },
-  size: { type: Number, default: 21 },
-});
+const props = withDefaults(
+  defineProps<{
+    reviews: { averageRating: number; edges: Array<{ rating: number }> } | null;
+    productId: string;
+    reviewCount: number;
+    size?: number;
+  }>(),
+  { size: 21 },
+);
+const supabase = useSupabase();
 
 const numberAndPercentageOfEachRating = computed(() => {
   const ratings = [0, 0, 0, 0, 0];
-  props.reviews.edges.forEach((review: any) => {
+  (props.reviews?.edges ?? []).forEach((review) => {
     const idx = review.rating - 1;
     if (idx >= 0 && idx < ratings.length) ratings[idx]!++;
   });
   const total = ratings.reduce((a: number, b: number) => a + b, 0);
   return ratings
     .map((count, index) => {
-      const percentage = (count / total) * 100;
+      const percentage = total ? (count / total) * 100 : 0;
       return { count, percentage, rating: index + 1 };
     })
     .reverse();
@@ -29,22 +32,17 @@ const hovered = ref(0);
 const rating = ref<number | null>(null);
 const content = ref('');
 const authorNameInput = ref('');
-const authorEmailInput = ref('');
 const viewerName = computed(() => {
   if (!viewer.value) return '';
   return (
     `${viewer.value.firstName ?? ''} ${viewer.value.lastName ?? ''}`.trim() ||
     viewer.value.username ||
-    viewer.value.nicename ||
     viewer.value.email?.split('@')[0] ||
     ''
   );
 });
-const viewerEmail = computed(() => viewer.value?.email || '');
 const needsAuthorNameInput = computed(() => !viewerName.value);
-const needsAuthorEmailInput = computed(() => !viewerEmail.value);
 const authorName = computed(() => viewerName.value || authorNameInput.value);
-const authorEmail = computed(() => viewerEmail.value || authorEmailInput.value);
 const errorMessage = ref('');
 const successMessage = ref('');
 const isPending = ref(false);
@@ -65,24 +63,26 @@ function resetHovered() {
 }
 
 async function addComment() {
-  const variables = {
-    commentOn: props.productId,
-    author: authorName.value,
-    content: content.value,
-    rating: rating.value,
-    authorEmail: authorEmail.value,
-  };
   try {
-    if (!rating.value) return;
+    if (!rating.value || !content.value.trim()) throw new Error('Choose a rating and enter a review.');
     isPending.value = true;
-    await gql.WriteReview({ ...variables, rating: rating.value });
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) throw new Error('Sign in to submit a review.');
+    const { error } = await supabase.from('product_reviews').insert({
+      product_id: props.productId,
+      user_id: userData.user.id,
+      author_name: authorName.value,
+      rating: rating.value,
+      content: content.value.trim(),
+    });
+    if (error) throw new Error(error.message);
     successMessage.value = 'Your review is awaiting approval';
     successTimer = setTimeout(() => {
       successMessage.value = '';
       show.value = false;
     }, 4000);
-  } catch (error: any) {
-    errorMessage.value = error?.gqlErrors?.[0].message;
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Could not submit your review.';
     errorTimer = setTimeout(() => {
       errorMessage.value = '';
     }, 5000);
@@ -97,7 +97,7 @@ async function addComment() {
     <h4 v-if="reviewCount" class="font-semibold text-2xl text-gray-900">{{ $t('shop.customerReviews') }}</h4>
     <h4 v-else class="font-semibold text-2xl text-gray-900">{{ $t('shop.noReviews') }}</h4>
     <div v-if="reviewCount" class="my-2">
-      <StarRating :rating="reviews.averageRating" :hide-count="true" class="text-sm mr-2" />
+      <StarRating :rating="reviews?.averageRating ?? 0" :hide-count="true" class="text-sm mr-2" />
       <span class="text-sm"> {{ $t('general.basedOn') }} {{ reviewCount }} {{ $t('shop.reviews') }}</span>
     </div>
     <div class="my-4 bars">
@@ -143,17 +143,6 @@ async function addComment() {
             <div v-if="needsAuthorNameInput" class="w-full col-span-full">
               <label for="authorName" class="text-sm mb-0.5">{{ $t('shop.rateName') }} <span class="text-red-500">*</span></label>
               <input id="authorName" v-model="authorNameInput" class="w-full" placeholder="Jane Doe" type="text" required />
-            </div>
-            <div v-if="needsAuthorEmailInput" class="w-full col-span-full">
-              <label for="author" class="text-sm mb-0.5">{{ $t('shop.rateEmail') }} <span class="text-red-500">*</span></label>
-              <input
-                id="author"
-                v-model="authorEmailInput"
-                class="w-full"
-                placeholder="example@example.com"
-                type="email"
-                pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}$"
-                required />
             </div>
             <Transition name="scale-y" mode="out-in">
               <div v-if="errorMessage" class="my-4 text-sm text-red-500">{{ errorMessage }}</div>

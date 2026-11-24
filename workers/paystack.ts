@@ -9,29 +9,31 @@ interface Env {
   WORKER_ALLOWED_ORIGIN?: string;
 }
 
-interface InitializeBody {
-  orderId: string;
-  email: string;
-  callbackUrl?: string;
+interface CheckoutBody {
+  items: Array<{ productId: string; quantity: number }>;
+  shippingAddress?: Record<string, unknown>;
+  billingAddress?: Record<string, unknown>;
+  customerNote?: string;
 }
 
-const json = (body: unknown, status = 200, origin = '*') =>
-  new Response(JSON.stringify(body), {
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+
+const json = (body: unknown, status = 200, origin = 'https://godan.co.ke') =>
+  new Response(status === 204 ? null : JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      Vary: 'Origin',
     },
   });
 
 const timingSafeEqual = (left: string, right: string) => {
   if (left.length !== right.length) return false;
   let mismatch = 0;
-  for (let index = 0; index < left.length; index += 1) {
-    mismatch |= left.charCodeAt(index) ^ right.charCodeAt(index);
-  }
+  for (let index = 0; index < left.length; index += 1) mismatch |= left.charCodeAt(index) ^ right.charCodeAt(index);
   return mismatch === 0;
 };
 
@@ -43,104 +45,142 @@ const verifyWebhook = async (secret: string, body: string, signature: string) =>
   return timingSafeEqual(actual, signature);
 };
 
+const isCheckoutBody = (body: unknown): body is CheckoutBody => {
+  if (!isRecord(body) || !Array.isArray(body.items)) return false;
+  return (
+    body.items.length > 0 &&
+    body.items.length <= 100 &&
+    (body.shippingAddress === undefined || isRecord(body.shippingAddress)) &&
+    (body.billingAddress === undefined || isRecord(body.billingAddress)) &&
+    (body.customerNote === undefined || (typeof body.customerNote === 'string' && body.customerNote.length <= 1000)) &&
+    body.items.every(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.productId === 'string' &&
+        item.productId.length <= 64 &&
+        Number.isSafeInteger(item.quantity) &&
+        item.quantity > 0 &&
+        item.quantity <= 100,
+    )
+  );
+};
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const allowedOrigin = env.WORKER_ALLOWED_ORIGIN || '*';
+    const configuredOrigin = env.WORKER_ALLOWED_ORIGIN || 'https://godan.co.ke';
+    const requestOrigin = request.headers.get('Origin');
+    const responseOrigin = requestOrigin === configuredOrigin ? configuredOrigin : 'null';
 
-    if (request.method === 'OPTIONS') {
-      return json({}, 204, allowedOrigin);
-    }
+    if (request.method === 'OPTIONS') return json({}, 204, responseOrigin);
+    if (url.pathname === '/api/health') return json({ ok: true, service: 'godan-api' }, 200, responseOrigin);
 
-    if (url.pathname === '/api/health') {
-      return json({ ok: true, service: 'godan-api' }, 200, allowedOrigin);
-    }
+    const adminClient = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 
     if (url.pathname === '/api/payments/paystack/webhook' && request.method === 'POST') {
       const body = await request.text();
       const signature = request.headers.get('x-paystack-signature') || '';
-
       if (!env.PAYSTACK_SECRET_KEY || !(await verifyWebhook(env.PAYSTACK_SECRET_KEY, body, signature))) {
-        return json({ error: 'Invalid webhook signature' }, 401, allowedOrigin);
+        return json({ error: 'Invalid webhook signature' }, 401, responseOrigin);
       }
 
-      const event = JSON.parse(body) as {
+      let event: {
         event?: string;
-        data?: { reference?: string; status?: string };
+        data?: { reference?: string; status?: string; amount?: number; currency?: string };
       };
+      try {
+        event = JSON.parse(body) as typeof event;
+      } catch {
+        return json({ error: 'Webhook body must be valid JSON' }, 400, responseOrigin);
+      }
+      const reference = event.data?.reference;
+      if (!reference) return json({ received: true }, 200, responseOrigin);
 
-      if (event.event === 'charge.success' && event.data?.reference) {
-        const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
-        const { data: payment } = await supabase.from('payments').select('order_id').eq('provider_reference', event.data.reference).maybeSingle();
+      const { data: payment, error: paymentLookupError } = await adminClient
+        .from('payments')
+        .select('order_id,status,amount,currency')
+        .eq('provider_reference', reference)
+        .maybeSingle();
+      if (paymentLookupError) return json({ error: 'Could not load payment record' }, 500, responseOrigin);
+      if (!payment) return json({ error: 'Payment reference not found' }, 404, responseOrigin);
+      if (payment.status !== 'pending') return json({ received: true }, 200, responseOrigin);
 
-        await supabase.from('payments').update({ status: 'success', updated_at: new Date().toISOString() }).eq('provider_reference', event.data.reference);
-
-        if (payment?.order_id) {
-          await supabase.from('orders').update({ status: 'paid', updated_at: new Date().toISOString() }).eq('id', payment.order_id);
+      if (event.event === 'charge.success') {
+        const paidAmount = Number(event.data?.amount);
+        if (
+          !Number.isSafeInteger(paidAmount) ||
+          paidAmount !== Math.round(Number(payment.amount) * 100) ||
+          event.data?.currency !== payment.currency
+        ) {
+          return json({ error: 'Payment amount or currency does not match the order' }, 400, responseOrigin);
         }
+
+        const { error: completionError } = await adminClient.rpc('complete_marketplace_payment', { p_provider_reference: reference });
+        if (completionError) return json({ error: 'Could not complete the order payment' }, 500, responseOrigin);
+      } else if (event.event === 'charge.failed') {
+        const { error: releaseError } = await adminClient.rpc('release_marketplace_order', { p_order_id: payment.order_id });
+        if (releaseError) return json({ error: 'Could not release failed order inventory' }, 500, responseOrigin);
+        const { error: paymentUpdateError } = await adminClient
+          .from('payments')
+          .update({ status: 'failed', updated_at: new Date().toISOString() })
+          .eq('provider_reference', reference)
+          .eq('status', 'pending');
+        if (paymentUpdateError) return json({ error: 'Could not update payment status' }, 500, responseOrigin);
       }
 
-      return json({ received: true }, 200, allowedOrigin);
+      return json({ received: true }, 200, responseOrigin);
     }
 
     if (url.pathname === '/api/payments/paystack/initialize' && request.method === 'POST') {
-      const authorization = request.headers.get('authorization');
-      if (!authorization?.startsWith('Bearer ')) {
-        return json({ error: 'Authentication required' }, 401, allowedOrigin);
+      if (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_CALLBACK_URL) {
+        return json({ error: 'Paystack payment configuration is incomplete' }, 503, responseOrigin);
+      }
+      let callbackOrigin: string;
+      try {
+        const configuredCallback = new URL(env.PAYSTACK_CALLBACK_URL);
+        if (configuredCallback.protocol !== 'https:' && configuredCallback.hostname !== 'localhost') {
+          return json({ error: 'PAYSTACK_CALLBACK_URL must use HTTPS' }, 500, responseOrigin);
+        }
+        callbackOrigin = configuredCallback.origin;
+      } catch {
+        return json({ error: 'PAYSTACK_CALLBACK_URL must be a valid storefront origin' }, 500, responseOrigin);
       }
 
-      const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+      const authorization = request.headers.get('authorization');
+      if (!authorization?.startsWith('Bearer ')) return json({ error: 'Authentication required' }, 401, responseOrigin);
+
+      const userClient = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
         global: { headers: { Authorization: authorization } },
       });
       const {
         data: { user },
         error: authError,
-      } = await supabase.auth.getUser();
+      } = await userClient.auth.getUser();
+      if (authError || !user?.email) return json({ error: 'A valid signed-in account is required to check out' }, 401, responseOrigin);
 
-      if (authError || !user) {
-        return json({ error: 'Invalid session' }, 401, allowedOrigin);
+      let rawBody: unknown;
+      try {
+        rawBody = await request.json();
+      } catch {
+        return json({ error: 'Request body must be valid JSON' }, 400, responseOrigin);
       }
+      if (!isCheckoutBody(rawBody)) return json({ error: 'A valid non-empty cart is required' }, 400, responseOrigin);
 
-      const body = (await request.json()) as InitializeBody;
-      if (!body.orderId || !body.email) {
-        return json({ error: 'orderId and email are required' }, 400, allowedOrigin);
-      }
-
-      const { data: order, error: orderError } = await supabase.from('orders').select('id,user_id,total,currency,status').eq('id', body.orderId).single();
-
-      if (orderError || !order || order.user_id !== user.id || order.status !== 'pending') {
-        return json({ error: 'Order is unavailable' }, 404, allowedOrigin);
-      }
+      const { data: orderRows, error: orderError } = await adminClient.rpc('create_marketplace_order', {
+        p_user_id: user.id,
+        p_items: rawBody.items,
+        p_shipping_address: rawBody.shippingAddress ?? {},
+        p_billing_address: rawBody.billingAddress ?? {},
+        p_customer_note: rawBody.customerNote ?? null,
+      });
+      if (orderError) return json({ error: orderError.message }, 400, responseOrigin);
+      const order = Array.isArray(orderRows) ? orderRows[0] : null;
+      if (!order?.order_id || !Number.isFinite(Number(order.total))) return json({ error: 'Could not create order' }, 500, responseOrigin);
 
       const reference = `godan_${crypto.randomUUID()}`;
-      const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: body.email,
-          amount: Math.round(Number(order.total) * 100),
-          currency: order.currency,
-          reference,
-          callback_url: body.callbackUrl || env.PAYSTACK_CALLBACK_URL,
-          metadata: { order_id: order.id, user_id: user.id },
-        }),
-      });
-
-      const paystack = (await paystackResponse.json()) as {
-        status?: boolean;
-        message?: string;
-        data?: { authorization_url?: string; access_code?: string };
-      };
-
-      if (!paystackResponse.ok || !paystack.status || !paystack.data) {
-        return json({ error: paystack.message || 'Could not initialize payment' }, 502, allowedOrigin);
-      }
-
-      const { error: paymentError } = await supabase.from('payments').upsert({
-        order_id: order.id,
+      const { error: paymentError } = await adminClient.from('payments').insert({
+        order_id: order.order_id,
         provider: 'paystack',
         provider_reference: reference,
         status: 'pending',
@@ -148,22 +188,71 @@ export default {
         currency: order.currency,
         metadata: { initialized_by: user.id },
       });
-
       if (paymentError) {
-        return json({ error: 'Could not record payment' }, 500, allowedOrigin);
+        const { error: releaseError } = await adminClient.rpc('release_marketplace_order', { p_order_id: order.order_id });
+        if (releaseError) console.error('[paystack] Could not release order after payment record failure:', releaseError);
+        return json({ error: 'Could not record payment' }, 500, responseOrigin);
+      }
+
+      const callbackUrl = new URL(`/checkout/order-received/${order.order_id}`, callbackOrigin).toString();
+
+      let paystackResponse: Response;
+      let paystack: { status?: boolean; message?: string; data?: { authorization_url?: string; access_code?: string } };
+      try {
+        paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: user.email,
+            amount: Math.round(Number(order.total) * 100),
+            currency: order.currency,
+            reference,
+            callback_url: callbackUrl,
+            metadata: { order_id: order.order_id, user_id: user.id },
+          }),
+        });
+        paystack = (await paystackResponse.json()) as {
+          status?: boolean;
+          message?: string;
+          data?: { authorization_url?: string; access_code?: string };
+        };
+      } catch (error) {
+        const { error: releaseError } = await adminClient.rpc('release_marketplace_order', { p_order_id: order.order_id });
+        if (releaseError) console.error('[paystack] Could not release order after transaction initialization failed:', releaseError);
+        const { error: statusError } = await adminClient
+          .from('payments')
+          .update({ status: 'failed', updated_at: new Date().toISOString() })
+          .eq('provider_reference', reference);
+        if (statusError) console.error('[paystack] Could not mark payment as failed:', statusError);
+        console.error('[paystack] Could not initialize transaction:', error);
+        return json({ error: 'Could not initialize payment' }, 502, responseOrigin);
+      }
+      if (!paystackResponse.ok || !paystack.status || !paystack.data?.authorization_url) {
+        const { error: releaseError } = await adminClient.rpc('release_marketplace_order', { p_order_id: order.order_id });
+        if (releaseError) console.error('[paystack] Could not release order after Paystack rejected initialization:', releaseError);
+        const { error: statusError } = await adminClient
+          .from('payments')
+          .update({ status: 'failed', updated_at: new Date().toISOString() })
+          .eq('provider_reference', reference);
+        if (statusError) console.error('[paystack] Could not mark payment as failed:', statusError);
+        return json({ error: paystack.message || 'Could not initialize payment' }, 502, responseOrigin);
       }
 
       return json(
         {
+          orderId: order.order_id,
           reference,
           authorizationUrl: paystack.data.authorization_url,
           accessCode: paystack.data.access_code,
         },
         200,
-        allowedOrigin,
+        responseOrigin,
       );
     }
 
-    return json({ error: 'Not found' }, 404, allowedOrigin);
+    return json({ error: 'Not found' }, 404, responseOrigin);
   },
 };
