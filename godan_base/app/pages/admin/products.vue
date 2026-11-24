@@ -16,10 +16,10 @@ const error = ref('');
 const products = ref<Product[]>([]);
 const categories = ref<Category[]>([]);
 const search = ref('');
-const showForm = ref(false);
+const showForm = ref(false);\nconst editingId = ref<string | null>(null);
 const form = reactive({ name: '', category_id: '', description: '', price: '', compare_at_price: '', stock: '0', status: 'draft' as Product['status'] });
 const filteredProducts = computed(() => products.value.filter(p => p.name.toLowerCase().includes(search.value.toLowerCase())));
-const resetForm = () => { form.name=''; form.category_id=''; form.description=''; form.price=''; form.compare_at_price=''; form.stock='0'; form.status='draft'; };
+const resetForm = () => { editingId.value=null; form.name=''; form.category_id=''; form.description=''; form.price=''; form.compare_at_price=''; form.stock='0'; form.status='draft'; };\nfunction startEdit(p: Product) { editingId.value=p.id; form.name=p.name; form.category_id=p.category_id||''; form.description=p.description||''; form.price=String(p.price); form.compare_at_price=p.compare_at_price===null?'':String(p.compare_at_price); form.stock=String(p.stock); form.status=p.status; showForm.value=true; }
 async function loadData() {
   if (!supabase) { error.value='Supabase is not configured.'; return; }
   loading.value=true; error.value='';
@@ -42,7 +42,7 @@ onMounted(async () => {
   allowed.value=roleData===true; checking.value=false;
   if(allowed.value) await loadData();
 });
-async function createProduct(){
+async function saveProduct(){
   if(!supabase) return;
   error.value='';message.value='';
   const price=Number(form.price), stock=Number(form.stock), compare=form.compare_at_price===''?null:Number(form.compare_at_price);
@@ -85,7 +85,7 @@ async function changeStatus(product:Product){
       </header>
       <div v-if="error" class="mt-5 rounded-lg border border-rose-900 bg-rose-950/50 p-3 text-sm text-rose-300">{{error}}</div>
       <div v-if="message" class="mt-5 rounded-lg border border-emerald-900 bg-emerald-950/50 p-3 text-sm text-emerald-300">{{message}}</div>
-      <form v-if="showForm" @submit.prevent="createProduct" class="mt-6 grid gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-2">
+      <form v-if="showForm" @submit.prevent="saveProduct" class="mt-6 grid gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-2">
         <label class="grid gap-1 text-sm">Product name<input v-model="form.name" required maxlength="180" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"/></label>
         <label class="grid gap-1 text-sm">Category<select v-model="form.category_id" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"><option value="">Uncategorized</option><option v-for="c in categories" :key="c.id" :value="c.id">{{c.name}}</option></select></label>
         <label class="grid gap-1 text-sm">Selling price (KES)<input v-model="form.price" type="number" min="0" step="0.01" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"/></label>
@@ -93,13 +93,13 @@ async function changeStatus(product:Product){
         <label class="grid gap-1 text-sm">Initial stock<input v-model="form.stock" type="number" min="0" step="1" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"/></label>
         <label class="grid gap-1 text-sm">Status<select v-model="form.status" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"><option value="draft">Draft</option><option value="active">Published</option><option value="archived">Archived</option></select></label>
         <label class="grid gap-1 text-sm md:col-span-2">Description<textarea v-model="form.description" rows="4" maxlength="10000" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"></textarea></label>
-        <div class="flex flex-wrap gap-2 md:col-span-2"><button :disabled="saving" type="submit" class="rounded-lg bg-violet-600 px-4 py-2 font-semibold disabled:opacity-50">{{saving?'Saving…':'Save product'}}</button><button type="button" @click="resetForm" class="rounded-lg border border-slate-700 px-4 py-2">Reset</button></div>
+        <div class="flex flex-wrap gap-2 md:col-span-2"><button :disabled="saving" type="submit" class="rounded-lg bg-violet-600 px-4 py-2 font-semibold disabled:opacity-50">{{saving?'Saving…':(editingId?'Update product':'Save product')}}</button><button type="button" @click="resetForm" class="rounded-lg border border-slate-700 px-4 py-2">Reset</button></div>
       </form>
       <section class="mt-6 rounded-2xl border border-slate-800 bg-slate-900">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 p-4"><h2 class="font-semibold">Catalog <span class="text-slate-400">({{products.length}})</span></h2><input v-model="search" placeholder="Search products…" class="w-full max-w-sm rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"/></div>
         <div v-if="loading" class="p-8 text-center text-slate-400">Loading products…</div>
         <div v-else-if="filteredProducts.length===0" class="p-8 text-center text-slate-400">No matching products. Add your first product above.</div>
-        <div v-else class="overflow-x-auto"><table class="w-full min-w-[720px] text-left text-sm"><thead class="text-slate-400"><tr><th class="p-3 font-medium">Product</th><th class="p-3 font-medium">Price</th><th class="p-3 font-medium">Stock</th><th class="p-3 font-medium">Status</th><th class="p-3 font-medium">Action</th></tr></thead><tbody><tr v-for="p in filteredProducts" :key="p.id" class="border-t border-slate-800"><td class="p-3 font-medium">{{p.name}}<div class="text-xs text-slate-500">{{p.slug}}</div></td><td class="p-3">KSh {{Number(p.price).toLocaleString('en-KE')}}</td><td class="p-3" :class="p.stock<5?'text-amber-300':''">{{p.stock}}</td><td class="p-3"><span class="rounded-full px-2 py-1 text-xs" :class="p.status==='active'?'bg-emerald-950 text-emerald-300':'bg-slate-800 text-slate-300'">{{p.status}}</span></td><td class="p-3"><button v-if="p.status!=='archived'" @click="changeStatus(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">{{p.status==='active'?'Unpublish':'Publish'}}</button></td></tr></tbody></table></div>
+        <div v-else class="overflow-x-auto"><table class="w-full min-w-[720px] text-left text-sm"><thead class="text-slate-400"><tr><th class="p-3 font-medium">Product</th><th class="p-3 font-medium">Price</th><th class="p-3 font-medium">Stock</th><th class="p-3 font-medium">Status</th><th class="p-3 font-medium">Action</th></tr></thead><tbody><tr v-for="p in filteredProducts" :key="p.id" class="border-t border-slate-800"><td class="p-3 font-medium">{{p.name}}<div class="text-xs text-slate-500">{{p.slug}}</div></td><td class="p-3">KSh {{Number(p.price).toLocaleString('en-KE')}}</td><td class="p-3" :class="p.stock<5?'text-amber-300':''">{{p.stock}}</td><td class="p-3"><span class="rounded-full px-2 py-1 text-xs" :class="p.status==='active'?'bg-emerald-950 text-emerald-300':'bg-slate-800 text-slate-300'">{{p.status}}</span></td><td class="p-3"><div class="flex flex-wrap gap-2"><button @click="startEdit(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">Edit</button><button v-if="p.status!=='archived'" @click="changeStatus(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">{{p.status==='active'?'Unpublish':'Publish'}}</button></div></td></tr></tbody></table></div>
       </section>
     </div>
   </main>
