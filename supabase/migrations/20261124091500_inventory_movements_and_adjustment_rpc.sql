@@ -1,3 +1,20 @@
+-- Align the role check with the role values allowed by the existing admin_roles table.
+create or replace function public.is_godan_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.admin_roles
+    where user_id = auth.uid()
+      and role in ('super_admin', 'operations_admin', 'product_manager', 'finance_admin', 'inventory_manager', 'support')
+  );
+$;
+revoke all on function public.is_godan_admin() from public, anon;
+grant execute on function public.is_godan_admin() to authenticated;
+
 -- Append-only stock adjustment history and a guarded inventory adjustment function.
 create table if not exists public.inventory_movements (
   id uuid primary key default gen_random_uuid(),
