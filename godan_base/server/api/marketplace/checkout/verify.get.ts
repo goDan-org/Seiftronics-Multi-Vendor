@@ -37,9 +37,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'Payment details did not match this order.' });
   }
   if (transaction.status !== 'success') {
+    if (transaction.status === 'pending' || transaction.status === 'ongoing' || transaction.status === 'processing') {
+      return { success: false, paymentStatus: 'pending', orderId: order.id, message: 'Your payment is still processing. Please wait a moment and refresh this page.' };
+    }
     await supabase.from('payments').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', payment.id).eq('status', 'pending');
     await supabase.rpc('release_marketplace_order', { p_order_id: order.id });
-    return { success: false, orderId: order.id, message: 'Payment was not successful. Your order reservation was released.' };
+    return { success: false, paymentStatus: 'failed', orderId: order.id, message: 'Payment was not successful. Your order reservation was released.' };
   }
   const { error: completeError } = await supabase.rpc('complete_marketplace_payment', { p_provider_reference: reference });
   if (completeError) throw createError({ statusCode: 500, statusMessage: 'Payment was received but order confirmation needs retry. Contact support with your payment reference.' });
