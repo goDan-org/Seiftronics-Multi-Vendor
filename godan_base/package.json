@@ -1,5 +1,5 @@
 {
-  "name": "woonuxt",
+  "name": "godan",
   "version": "4.32.0",
   "main": "./nuxt.config.ts",
   "type": "module",

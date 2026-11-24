@@ -6,9 +6,9 @@ export function useSEOFallbacks(info: ProductDetail, path: string): SeoHeadData 
   const { frontEndUrl, stripHtml, wooNuxtSEO } = useHelpers();
   const img = useImage();
 
-  const title = info.name || 'WooNuxt';
+  const title = info.name || 'goDan';
   const canonical = frontEndUrl ? `${frontEndUrl}${path}` : path;
-  const siteName = process.env.SITE_TITLE ?? 'WooNuxt';
+  const siteName = process.env.SITE_TITLE ?? 'goDan';
   const imageURL = info.image?.sourceUrl ?? '/images/placeholder.jpg';
 
   const ogImageSrc = img(imageURL, { width: 1200, height: 630, quality: 90 });

@@ -15,12 +15,10 @@ const { wooNuxtVersionInfo } = useHelpers();
       <div class="w-[42.857%] lg:w-auto">
         <div class="mb-1 font-semibold text-gray-900">{{ $t('general.information') }}</div>
         <div class="text-sm text-gray-700">
-          <a class="py-1.5 block" href="https://github.com/scottyzen/woonuxt?tab=readme-ov-file#next-generation-front-end-for-woocommerce" target="_blank">{{
-            $t('general.about')
-          }}</a>
+          <a class="py-1.5 block" href="/" target="_blank">{{ $t('general.about') }}</a>
           <a href="/" class="py-1.5 block">{{ $t('general.careers') }}</a>
           <a href="/" class="py-1.5 block">{{ $t('general.press') }}</a>
-          <a href="https://woonuxt.com/faq" class="py-1.5 block" rel="noreferrer" target="_blank">FAQ's</a>
+          <a href="/" class="py-1.5 block" rel="noreferrer">FAQ's</a>
         </div>
       </div>
       <div class="w-[42.857%] lg:w-auto">
@@ -55,7 +53,7 @@ const { wooNuxtVersionInfo } = useHelpers();
       <div class="border-t border-gray-200 pt-2 flex items-center justify-center mb-6">
         <div class="copywrite">
           <p class="py-4 text-xs text-center text-gray-600">
-            <a href="https://woonuxt.com" :title="`Built with WooNuxt v${wooNuxtVersionInfo}`" target="_blank">Built with WooNuxt v{{ wooNuxtVersionInfo }}</a>
+            <a href="/" :title="`goDan v${wooNuxtVersionInfo}`">goDan v{{ wooNuxtVersionInfo }}</a>
           </p>
         </div>
         <SocialIcons class="ml-auto" />

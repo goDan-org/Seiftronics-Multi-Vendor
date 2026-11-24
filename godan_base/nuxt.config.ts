@@ -76,8 +76,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'WooNuxt',
-      short_name: 'WooNuxt',
+      name: 'goDan',
+      short_name: 'goDan',
       theme_color: '#7f54b2',
       background_color: '#ffffff',
       display: 'standalone',

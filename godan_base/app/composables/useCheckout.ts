@@ -27,7 +27,7 @@ export function useCheckout() {
       username: '',
       password: '',
       shipToDifferentAddress: false,
-      metaData: [{ key: 'order_via', value: 'WooNuxt' }],
+      metaData: [{ key: 'order_via', value: 'goDan' }],
     };
   });
 
@@ -107,7 +107,7 @@ export function useCheckout() {
 
       redirectUrl = replaceQueryParam('return', payPalReturnUrl, redirectUrl);
       redirectUrl = replaceQueryParam('cancel_return', payPalCancelUrl, redirectUrl);
-      redirectUrl = replaceQueryParam('bn', 'WooNuxt_Cart', redirectUrl);
+      redirectUrl = replaceQueryParam('bn', 'goDan_Cart', redirectUrl);
 
       const isPayPalWindowClosed = await openPayPalWindow(redirectUrl);
 

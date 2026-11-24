@@ -25,7 +25,7 @@ const config: CodegenConfig = {
   ],
   documents: ['**/app/queries/**/*.gql'],
   generates: {
-    'woonuxt_base/app/gql/schema.ts': {
+    'godan_base/app/gql/schema.ts': {
       plugins: [
         {
           add: {
@@ -39,7 +39,7 @@ const config: CodegenConfig = {
         useTypeImports: true,
       },
     },
-    'woonuxt_base/app/gql/default.ts': {
+    'godan_base/app/gql/default.ts': {
       plugins: [
         {
           add: {
@@ -53,7 +53,7 @@ const config: CodegenConfig = {
       config: {
         rawRequest: false,
         useTypeImports: true,
-        importSchemaTypesFrom: 'woonuxt_base/app/gql/schema',
+        importSchemaTypesFrom: 'godan_base/app/gql/schema',
       },
     },
   },

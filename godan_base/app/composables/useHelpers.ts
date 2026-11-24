@@ -1,4 +1,4 @@
-import pkg from '../../../woonuxt_base/package.json';
+import pkg from '../../../godan_base/package.json';
 import { useToggle } from '@vueuse/core';
 
 // A collection of helper functions.
