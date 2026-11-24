@@ -3,7 +3,34 @@ definePageMeta({ layout: false });
 const supabase = useNuxtApp().$supabase;
 const checking = ref(true);
 const allowed = ref(false);
-const errorMessage = ref('');\nconst metrics = ref({ products: 0, lowStock: 0, orders: 0, pendingOrders: 0, paidRevenue: 0 });\nconst loadingMetrics = ref(false);\nasync function loadMetrics() {\n  if (!supabase) return;\n  loadingMetrics.value = true;\n  const [products, orders, payments] = await Promise.all([\n    supabase.from('products').select('id,stock,status'),\n    supabase.from('orders').select('id,status'),\n    supabase.from('payments').select('amount,status').eq('status','success'),\n  ]);\n  if (products.error) errorMessage.value = products.error.message;\n  else { const rows=products.data||[]; metrics.value.products=rows.length; metrics.value.lowStock=rows.filter((p:any)=>p.status==='active' && p.stock<=5).length; }\n  if (orders.error) errorMessage.value ||= orders.error.message;\n  else { const rows=orders.data||[]; metrics.value.orders=rows.length; metrics.value.pendingOrders=rows.filter((o:any)=>o.status==='pending').length; }\n  if (payments.error) errorMessage.value ||= payments.error.message;\n  else metrics.value.paidRevenue=(payments.data||[]).reduce((sum:number,p:any)=>sum+Number(p.amount||0),0);\n  loadingMetrics.value=false;\n}
+const errorMessage = ref('');
+const metrics = ref({ products: 0, lowStock: 0, orders: 0, pendingOrders: 0, paidRevenue: 0 });
+const loadingMetrics = ref(false);
+
+async function loadMetrics() {
+  if (!supabase) return;
+  loadingMetrics.value = true;
+  const [productResult, orderResult, paymentResult] = await Promise.all([
+    supabase.from('products').select('id,stock,status'),
+    supabase.from('orders').select('id,status'),
+    supabase.from('payments').select('amount,status').eq('status','success'),
+  ]);
+  if (productResult.error) errorMessage.value = productResult.error.message;
+  else {
+    const rows = productResult.data ?? [];
+    metrics.value.products = rows.length;
+    metrics.value.lowStock = rows.filter(p => p.status === 'active' && p.stock <= 5).length;
+  }
+  if (orderResult.error) errorMessage.value ||= orderResult.error.message;
+  else {
+    const rows = orderResult.data ?? [];
+    metrics.value.orders = rows.length;
+    metrics.value.pendingOrders = rows.filter(o => o.status === 'pending').length;
+  }
+  if (paymentResult.error) errorMessage.value ||= paymentResult.error.message;
+  else metrics.value.paidRevenue = (paymentResult.data ?? []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  loadingMetrics.value = false;
+}
 
 onMounted(async () => {
   if (!supabase) {
@@ -17,13 +44,12 @@ onMounted(async () => {
     return;
   }
   const { data, error } = await supabase.rpc('is_admin');
-  if (error) {
-    errorMessage.value = 'Unable to verify admin access. Please contact the site administrator.';
-  } else {
-    allowed.value = data === true;
-  }
+  if (error) errorMessage.value = 'Unable to verify admin access. Please contact the site administrator.';
+  else allowed.value = data === true;
   checking.value = false;
+  if (allowed.value) await loadMetrics();
 });
+
 const sections = [
   { label: 'Products', hint: 'Catalog management', icon: '📦', href: '/admin/products' },
   { label: 'Categories', hint: 'Product organization', icon: '🗂️', href: '/admin/categories' },
@@ -67,9 +93,17 @@ const sections = [
           <div class="mt-5 text-xs font-medium text-violet-400">Open section →</div>
         </NuxtLink>
       </section>
-      <section class="mt-8 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 class="font-semibold">Dashboard data</h2>
-        <p class="mt-2 text-sm leading-6 text-slate-400">Live metrics will appear after the admin data queries and permissions are connected. No sample revenue or order totals are shown as real figures.</p>
+      <section class="mt-8">
+        <h2 class="mb-4 font-semibold">Store overview</h2>
+        <div v-if="loadingMetrics" class="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">Loading live store metrics…</div>
+        <div v-else class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Products</p><p class="mt-2 text-2xl font-bold">{{ metrics.products }}</p></div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Low stock (≤ 5)</p><p class="mt-2 text-2xl font-bold" :class="metrics.lowStock ? 'text-amber-300' : ''">{{ metrics.lowStock }}</p></div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Orders</p><p class="mt-2 text-2xl font-bold">{{ metrics.orders }}</p><p class="mt-1 text-xs text-slate-500">{{ metrics.pendingOrders }} pending</p></div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Successful payments</p><p class="mt-2 text-2xl font-bold">KSh {{ metrics.paidRevenue.toLocaleString('en-KE',{maximumFractionDigits:2}) }}</p></div>
+        </div>
+        <p v-if="errorMessage" class="mt-3 text-sm text-amber-300">{{ errorMessage }}</p>
+        <p class="mt-3 text-xs text-slate-500">Revenue here is the sum of successful payment records, not profit or marketplace margin.</p>
       </section>
     </div>
   </main>
