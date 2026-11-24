@@ -1,6 +1,6 @@
 # GoDan
 
-GoDan is a Kenyan online marketplace storefront for [godan.co.ke](https://godan.co.ke). It uses Nuxt, Supabase for authentication and marketplace data, and Paystack for payments. WordPress and WooCommerce are not part of the application.
+GoDan is a Kenyan online marketplace storefront for [godan.co.ke](https://godan.co.ke). It uses Nuxt, Supabase for authentication and marketplace data, and Paystack for payments.
 
 ## Requirements
 
