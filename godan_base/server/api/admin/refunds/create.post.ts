@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   if(!body||typeof body.orderId!=='string'||!Number.isFinite(body.amount)||body.amount<=0||typeof body.reason!=='string'){
     throw createError({statusCode:400,statusMessage:'Order, valid refund amount, and reason are required.'});
   }
-  const userClient=createClient(config.public.supabase.url,config.public.supabase.key,{
+  const userClient=createClient(config.public.supabase.url,config.public.supabase.anonKey,{
     auth:{persistSession:false,autoRefreshToken:false},
     global:{headers:{Authorization:'Bearer '+token}},
   });
