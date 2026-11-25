@@ -24,7 +24,11 @@ export default defineEventHandler(async (event) => {
   const admin=createClient(config.public.supabase.url,config.supabaseServiceRoleKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:payment,error:paymentError}=await admin.from('payments').select('provider_reference,amount,currency,status,order_id').eq('order_id',body.orderId).eq('provider','paystack').maybeSingle();
   if(paymentError||!payment||payment.status!=='success') throw createError({statusCode:409,statusMessage:'Successful Paystack payment not found for this order.'});
-  const refundRef='gdrf_'+crypto.randomUUID().replace(/-/g,'');
+  const requestKey=getHeader(event,'idempotency-key')||'';
+  if(!/^[0-9a-f-]{36}$/i.test(requestKey)) throw createError({statusCode:400,statusMessage:'A valid idempotency key is required.'});
+  const refundRef='gdrf_'+requestKey.replace(/-/g,'');
+  const {data:existing}=await admin.from('marketplace_refunds').select('id,status,provider_reference').eq('provider_reference',refundRef).maybeSingle();
+  if(existing) return {refundId:existing.id,reference:existing.provider_reference,status:existing.status,reused:true};
   const {data:refund,error:recordError}=await userClient.rpc('admin_create_refund_record',{p_order_id:body.orderId,p_amount:body.amount,p_reason:body.reason.trim().slice(0,1000),p_reference:refundRef});
   if(recordError||!refund) throw createError({statusCode:409,statusMessage:recordError?.message||'Could not reserve refund record.'});
   const providerResponse=await fetch('https://api.paystack.co/refund',{
