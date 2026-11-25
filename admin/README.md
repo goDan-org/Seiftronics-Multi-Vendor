@@ -1,4 +1,4 @@
-# goDan Admin (Cloudflare Pages)
+# goDan Admin Portal (Cloudflare Pages)
 
 ## Cloudflare Pages setup
 - Project name: `godan-shop-admin`
