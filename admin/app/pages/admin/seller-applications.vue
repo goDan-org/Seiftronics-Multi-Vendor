@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: false });
+definePageMeta({ layout: 'admin' });
 useSeoMeta({ title: 'Seller Applications | goDan Admin' });
 
 type ApplicationStatus = 'pending' | 'approved' | 'rejected';

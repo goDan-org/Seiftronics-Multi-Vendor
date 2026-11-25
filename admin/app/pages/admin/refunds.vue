@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:'default'});
+definePageMeta({ layout: 'admin' });
 useSeoMeta({title:'Refund Monitoring | goDan'});
 type Refund={id:string;order_id:string;payment_id:string;requested_by:string;amount:number;currency:string;reason:string;status:string;provider_reference:string;provider_status:string|null;created_at:string;updated_at:string;processed_at:string|null};
 type Audit={id:string;refund_id:string;actor_id:string|null;action:string;previous_status:string|null;new_status:string|null;note:string|null;provider_reference:string|null;created_at:string};

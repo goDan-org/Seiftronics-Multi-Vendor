@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:'default'});
+definePageMeta({ layout: 'admin' });
 useSeoMeta({title:'Financial Reconciliation | goDan'});
 type Row={seller_id:string;currency:string;ledger_gross:number;ledger_commission:number;ledger_seller_net:number;pending_net:number;available_net:number;paid_payouts:number;open_payout_reservations:number;unreserved_available:number;ledger_math_errors:number;payout_balance_warning:boolean};
 const sb=useNuxtApp().$supabase as any;

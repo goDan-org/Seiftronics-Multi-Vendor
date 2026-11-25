@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:false});
+definePageMeta({ layout: 'admin' });
 type Payment={id:string;order_id:string;provider:string;provider_reference:string|null;status:string;amount:number;currency:string;metadata:Record<string,unknown>;created_at:string;updated_at:string};
 const supabase=useNuxtApp().$supabase;const checking=ref(true),allowed=ref(false),loading=ref(false),error=ref('');
 const payments=ref<Payment[]>([]),filter=ref('all');

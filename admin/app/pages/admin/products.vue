@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: false });
+definePageMeta({ layout: 'admin' });
 type Category = { id: string; name: string };
 type Product = {
   id: string; name: string; slug: string; price: number; compare_at_price: number | null;
