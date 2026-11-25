@@ -16,8 +16,30 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Invalid webhook signature.' });
   }
 
-  let payload: { event?: string; data?: { reference?: string } };
+  let payload: { event?: string; data?: { reference?: string; id?: string | number; status?: string; transaction?: string | number; amount?: number; currency?: string } };
   try { payload = JSON.parse(rawBody); } catch { throw createError({ statusCode: 400, statusMessage: 'Invalid JSON payload.' }); }
+  const refundEventMap: Record<string, string> = {
+    'refund.pending': 'pending',
+    'refund.processing': 'processing',
+    'refund.needs-attention': 'needs_attention',
+    'refund.failed': 'failed',
+    'refund.processed': 'processed',
+  };
+  const refundStatus = payload.event ? refundEventMap[payload.event] : undefined;
+  if (refundStatus && payload.data?.reference) {
+    const refundSupabase = createClient(config.public.supabase.url, config.supabaseServiceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: refundUpdateError } = await refundSupabase.rpc('admin_update_refund_provider_status', {
+      p_reference: payload.data.reference,
+      p_status: refundStatus,
+      p_provider_refund_id: payload.data.id ? String(payload.data.id) : null,
+      p_provider_status: payload.data.status || refundStatus,
+      p_provider_response: payload.data,
+    });
+    if (refundUpdateError) throw createError({ statusCode: 500, statusMessage: 'Refund webhook update failed.' });
+    return { received: true };
+  }
   if (payload.event !== 'charge.success' || !payload.data?.reference) return { received: true };
 
   const reference = payload.data.reference;
