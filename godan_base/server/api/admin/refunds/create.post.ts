@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 export default defineEventHandler(async (event) => {
   const config=useRuntimeConfig();
-  if(!config.supabaseServiceRoleKey||!config.paystackSecretKey||!config.public.supabase.url||!config.public.supabase.key){
+  if(!config.supabaseServiceRoleKey||!config.paystackSecretKey||!config.public.supabase.url||!config.public.supabase.anonKey){
     throw createError({statusCode:503,statusMessage:'Refund service is not configured.'});
   }
   const token=(getHeader(event,'authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1];
