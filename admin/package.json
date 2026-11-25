@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "NITRO_PRESET=cloudflare-pages nuxt build",
+    "build": "nuxt prepare && NITRO_PRESET=cloudflare-pages nuxt build",
     "dev": "nuxt dev",
     "postinstall": "nuxt prepare"
   },
