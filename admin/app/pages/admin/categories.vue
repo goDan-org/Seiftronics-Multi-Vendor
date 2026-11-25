@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:false});
+definePageMeta({ layout: 'admin' });
 type Category={id:string;name:string;slug:string;parent_id:string|null};
 const supabase=useNuxtApp().$supabase;const checking=ref(true),allowed=ref(false),loading=ref(false),saving=ref(false);
 const error=ref(''),notice=ref(''),categories=ref<Category[]>([]),editingId=ref<string|null>(null),showForm=ref(false);
