@@ -7,15 +7,27 @@ const error = ref('')
 const userEmail = ref('')
 const stats = ref({ products: 0, orders: 0, pending: 0, paidPayments: 0 })
 const modules = [
-  { title: 'Product catalog', detail: 'Products, categories and inventory', path: '/admin/products' },
-  { title: 'Order management', detail: 'Review and fulfill customer orders', path: '/admin/orders' },
-  { title: 'Seller operations', detail: 'Applications, sellers and marketplace', path: '/admin/seller-applications' },
-  { title: 'Customer accounts', detail: 'Customer directory and support', path: '/admin/customers' },
-  { title: 'Payments', detail: 'Payment monitoring', path: '/admin/payments' },
-  { title: 'Seller payouts', detail: 'Finance approvals and payout audit', path: '/admin/payouts' },
-  { title: 'Reconciliation', detail: 'Ledger balance and financial checks', path: '/admin/reconciliation' },
-  { title: 'Payment integrity', detail: 'Detect payment and ledger exceptions', path: '/admin/integrity' },
-  { title: 'Refunds', detail: 'Refund monitoring and initiation', path: '/admin/refunds' },
+  { title: 'Product catalog', detail: 'Products, categories and inventory', path: '/admin/products', icon: '▦', group: 'Store' },
+  { title: 'Order management', detail: 'Review and fulfill customer orders', path: '/admin/orders', icon: '▤', group: 'Store' },
+  { title: 'Seller operations', detail: 'Applications, sellers and marketplace', path: '/admin/seller-applications', icon: '♙', group: 'Marketplace' },
+  { title: 'Customer accounts', detail: 'Customer directory and support', path: '/admin/customers', icon: '♧', group: 'Marketplace' },
+  { title: 'Payments', detail: 'Payment activity and status', path: '/admin/payments', icon: '₦', group: 'Finance' },
+  { title: 'Seller payouts', detail: 'Payout approvals and audit', path: '/admin/payouts', icon: '↗', group: 'Finance' },
+  { title: 'Reconciliation', detail: 'Ledger balances and financial checks', path: '/admin/reconciliation', icon: '≋', group: 'Finance' },
+  { title: 'Payment integrity', detail: 'Detect payment and ledger exceptions', path: '/admin/integrity', icon: '◈', group: 'Finance' },
+  { title: 'Refunds', detail: 'Review and initiate order refunds', path: '/admin/refunds', icon: '↩', group: 'Finance' },
+]
+const nav = [
+  {label:'Overview',icon:'⌂',active:true,href:'/' },
+  {label:'Products & inventory',icon:'▦',href:config.public.storefrontUrl+'/admin/products'},
+  {label:'Orders',icon:'▤',href:config.public.storefrontUrl+'/admin/orders'},
+  {label:'Sellers & marketplace',icon:'♙',href:config.public.storefrontUrl+'/admin/seller-applications'},
+  {label:'Customers',icon:'♧',href:config.public.storefrontUrl+'/admin/customers'},
+  {label:'Payments',icon:'₦',href:config.public.storefrontUrl+'/admin/payments'},
+  {label:'Payouts',icon:'↗',href:config.public.storefrontUrl+'/admin/payouts'},
+  {label:'Reconciliation',icon:'≋',href:config.public.storefrontUrl+'/admin/reconciliation'},
+  {label:'Integrity checks',icon:'◈',href:config.public.storefrontUrl+'/admin/integrity'},
+  {label:'Refunds',icon:'↩',href:config.public.storefrontUrl+'/admin/refunds'},
 ]
 onMounted(async () => {
   if (!sb) { error.value = 'Backend configuration is missing.'; loading.value = false; return }
@@ -44,27 +56,52 @@ onMounted(async () => {
 async function signOut() { await sb?.auth.signOut(); await navigateTo('/login') }
 </script>
 <template>
-  <main class="min-h-screen bg-[#080d18] text-slate-100">
-    <div v-if="loading" class="grid min-h-screen place-items-center text-slate-400">Verifying admin permissions…</div>
-    <div v-else-if="denied" class="grid min-h-screen place-items-center p-6"><section class="max-w-md rounded-xl border border-slate-800 bg-slate-900 p-8 text-center"><h1 class="text-xl font-bold">Access denied</h1><p class="mt-2 text-sm text-slate-400">Your account does not have administrator permissions.</p><button class="mt-5 rounded-lg border border-slate-700 px-4 py-2" @click="signOut">Sign out</button></section></div>
-    <div v-else class="mx-auto max-w-7xl px-5 py-8">
-      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
-        <div><p class="text-sm font-semibold tracking-widest text-violet-400">GODAN CONTROL</p><h1 class="mt-1 text-3xl font-bold">Operations dashboard</h1><p class="mt-2 text-sm text-slate-400">Signed in as {{ userEmail }}</p></div>
-        <div class="flex gap-2"><a :href="config.public.storefrontUrl" class="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-900">Open storefront ↗</a><button @click="signOut" class="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-900">Sign out</button></div>
+  <div v-if="loading" class="loading-screen">Checking your admin session…</div>
+  <div v-else-if="denied" class="access-denied"><div class="brand-mark" style="margin:0 auto 18px">gD</div><h2>Access restricted</h2><p>This account is not authorized to access goDan's administration portal.</p><button class="btn-secondary" @click="signOut">Sign out</button></div>
+  <div v-else class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand"><div class="brand-mark">gD</div><div><div class="brand-name">goDan control</div><div class="brand-caption">Marketplace operations</div></div></div>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="sidebar-nav">
+        <a v-for="item in nav.slice(0,1)" :key="item.label" class="sidebar-link active" :href="item.href"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></a>
+      </nav>
+      <div class="sidebar-label">STORE MANAGEMENT</div>
+      <nav class="sidebar-nav">
+        <a v-for="item in nav.slice(1,5)" :key="item.label" class="sidebar-link" :href="item.href"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></a>
+      </nav>
+      <div class="sidebar-label">FINANCE & CONTROL</div>
+      <nav class="sidebar-nav">
+        <a v-for="item in nav.slice(5)" :key="item.label" class="sidebar-link" :href="item.href"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></a>
+      </nav>
+      <div class="sidebar-bottom"><strong>goDan marketplace</strong><p>Admin access is permission checked. Financial tools are restricted to authorized staff.</p></div>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div class="breadcrumb">Workspace / <b>Overview</b></div>
+        <div class="topbar-right"><a class="top-action" :href="config.public.storefrontUrl" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase() || 'AD'}}</div><div><div class="user-name">{{userEmail}}</div><div class="user-role">Administrator</div></div></div></div>
       </header>
-      <p v-if="error" class="mt-5 rounded-lg border border-amber-900 bg-amber-950/30 p-4 text-sm text-amber-300">{{ error }}</p>
-      <section class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <article class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Products</p><p class="mt-2 text-3xl font-bold">{{ stats.products.toLocaleString() }}</p></article>
-        <article class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Orders</p><p class="mt-2 text-3xl font-bold">{{ stats.orders.toLocaleString() }}</p></article>
-        <article class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Pending orders</p><p class="mt-2 text-3xl font-bold text-amber-300">{{ stats.pending.toLocaleString() }}</p></article>
-        <article class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-sm text-slate-400">Successful payment records</p><p class="mt-2 text-3xl font-bold">{{ stats.paidPayments.toLocaleString() }}</p></article>
+      <div class="page-heading"><div><h1>Good day, administrator</h1><p>Here's your marketplace overview. Manage your store from one workspace.</p></div><div class="heading-actions"><a class="btn-secondary" :href="config.public.storefrontUrl" target="_blank" rel="noopener">View storefront ↗</a></div></div>
+      <div v-if="error" class="login-error">{{error}}</div>
+      <section class="kpi-grid">
+        <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Products in catalog</span><span class="kpi-icon">▦</span></div><div class="kpi-value">{{stats.products.toLocaleString()}}</div><div class="kpi-note">Catalog listings currently visible to backend</div></article>
+        <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">All orders</span><span class="kpi-icon">▤</span></div><div class="kpi-value">{{stats.orders.toLocaleString()}}</div><div class="kpi-note">Orders recorded in the system</div></article>
+        <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Pending orders</span><span class="kpi-icon" style="background:#fff5e6;color:#c58b31">◷</span></div><div class="kpi-value">{{stats.pending.toLocaleString()}}</div><div class="kpi-note">Require follow-up or fulfillment</div></article>
+        <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Successful payments</span><span class="kpi-icon" style="background:#eaf7f0;color:#36946f">✓</span></div><div class="kpi-value">{{stats.paidPayments.toLocaleString()}}</div><div class="kpi-note">Payment records marked successful</div></article>
       </section>
-      <section class="mt-9"><div class="mb-4 flex items-end justify-between"><div><h2 class="text-xl font-semibold">Management modules</h2><p class="mt-1 text-sm text-slate-400">These modules currently open the existing protected admin screens on the storefront domain.</p></div></div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <a v-for="module in modules" :key="module.title" :href="config.public.storefrontUrl + module.path" class="group rounded-xl border border-slate-800 bg-slate-900 p-5 hover:border-violet-500/60"><h3 class="font-semibold group-hover:text-violet-300">{{ module.title }}</h3><p class="mt-2 text-sm text-slate-400">{{ module.detail }}</p><p class="mt-4 text-xs font-medium text-violet-400">Open existing module ↗</p></a>
-        </div>
+      <section class="dashboard-grid">
+        <div class="panel"><div class="panel-header"><div><div class="panel-title">Operational overview</div><div class="panel-subtitle">Quick snapshot of marketplace activity</div></div><span class="panel-select">Live backend counts</span></div><div class="activity-list">
+          <div class="activity-row"><span class="activity-dot"></span><span class="activity-text"><strong>{{stats.pending}}</strong> orders currently pending</span><span class="activity-time">Orders</span></div>
+          <div class="activity-row"><span class="activity-dot" style="background:#4aa67d;box-shadow:0 0 0 4px #edf8f2"></span><span class="activity-text"><strong>{{stats.paidPayments}}</strong> successful payment records</span><span class="activity-time">Payments</span></div>
+          <div class="activity-row"><span class="activity-dot" style="background:#a58ac8;box-shadow:0 0 0 4px #f5f0fa"></span><span class="activity-text"><strong>{{stats.products}}</strong> catalog products</span><span class="activity-time">Catalog</span></div>
+          <div class="activity-row"><span class="activity-dot" style="background:#d8a355;box-shadow:0 0 0 4px #fff7ed"></span><span class="activity-text">Financial monitoring tools available below</span><span class="activity-time">Finance</span></div>
+        </div></div>
+        <div class="panel"><div class="panel-header"><div><div class="panel-title">Admin access</div><div class="panel-subtitle">Current session information</div></div><span class="kpi-icon">♙</span></div><div style="font-size:12px;color:#928b9e">Signed in account</div><div style="font-size:13px;font-weight:700;color:#484153;margin-top:7px;word-break:break-word">{{userEmail}}</div><div style="margin-top:18px;padding:12px;border-radius:10px;background:#f1faf5;color:#428367;font-size:11px;font-weight:600">✓ Administrator role verified by backend</div><button class="btn-secondary" style="margin-top:14px;width:100%" @click="signOut">Sign out of admin</button></div>
       </section>
-      <footer class="mt-10 border-t border-slate-800 pt-5 text-xs text-slate-500">goDan Admin Portal · Private operational interface · noindex</footer>
-    </div>
-  </main>
+      <div class="page-heading" style="margin-top:29px;margin-bottom:13px"><div><h1 style="font-size:19px">Management modules</h1><p>Access store operations, marketplace controls and finance tools.</p></div></div>
+      <section class="module-grid">
+        <a v-for="module in modules" :key="module.title" class="module-card" :href="config.public.storefrontUrl + module.path"><div class="module-icon">{{module.icon}}</div><h3>{{module.title}}</h3><p>{{module.detail}}</p><span class="module-open">Open module ↗</span></a>
+      </section>
+      <footer class="admin-footer"><span>goDan Admin Portal · Private operational interface</span><span>Secure workspace · noindex</span></footer>
+    </main>
+  </div>
 </template>
