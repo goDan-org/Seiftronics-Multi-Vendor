@@ -28,24 +28,18 @@ async function signIn() {
 }
 </script>
 <template>
-  <main class="min-h-screen bg-[#080d18] text-slate-100 grid place-items-center p-5">
-    <section class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
-      <div class="mb-7">
-        <p class="text-sm font-semibold tracking-widest text-violet-400">GODAN CONTROL</p>
-        <h1 class="mt-2 text-3xl font-bold">Admin sign in</h1>
-        <p class="mt-2 text-sm text-slate-400">Restricted access. Sign in with an approved goDan administrator account.</p>
-      </div>
-      <form class="space-y-4" @submit.prevent="signIn">
-        <label class="block text-sm font-medium">Email
-          <input v-model="email" type="email" autocomplete="username" required class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 outline-none focus:border-violet-500" />
-        </label>
-        <label class="block text-sm font-medium">Password
-          <input v-model="password" type="password" autocomplete="current-password" required class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 outline-none focus:border-violet-500" />
-        </label>
-        <p v-if="error" class="rounded-lg border border-red-900 bg-red-950/60 p-3 text-sm text-red-300">{{ error }}</p>
-        <button :disabled="busy" class="w-full rounded-lg bg-violet-600 px-4 py-3 font-semibold hover:bg-violet-500 disabled:opacity-50">{{ busy ? 'Verifying access…' : 'Sign in securely' }}</button>
+  <main class="login-page">
+    <section class="login-card">
+      <div class="login-logo"><div class="brand-mark">gD</div><div><div class="brand-name">goDan control</div><div class="brand-caption">Marketplace operations</div></div></div>
+      <h1>Welcome back</h1>
+      <p class="login-subtitle">Sign in to manage your marketplace. Administrator access is verified securely against your account.</p>
+      <form @submit.prevent="signIn">
+        <label class="login-field"><span>Email address</span><input v-model="email" type="email" autocomplete="username" placeholder="admin@yourdomain.com" required /></label>
+        <label class="login-field"><span>Password</span><input v-model="password" type="password" autocomplete="current-password" placeholder="Enter your password" required /></label>
+        <p v-if="error" class="login-error">{{error}}</p>
+        <button class="login-submit" :disabled="busy">{{busy ? 'Verifying administrator access…' : 'Sign in to admin'}}</button>
       </form>
-      <p class="mt-6 text-center text-xs text-slate-500">Access is permission-checked against goDan's backend.</p>
+      <p class="login-note">Private administration portal · Backend verified access</p>
     </section>
   </main>
 </template>
