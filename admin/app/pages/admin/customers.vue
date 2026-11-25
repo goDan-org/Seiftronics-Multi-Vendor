@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:false});
+definePageMeta({ layout: 'admin' });
 type Customer={id:string;display_name:string|null;phone:string|null;created_at:string};
 const supabase=useNuxtApp().$supabase;const checking=ref(true),allowed=ref(false),loading=ref(false),error=ref('');
 const customers=ref<Customer[]>([]),search=ref('');
