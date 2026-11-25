@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:'default'});
+definePageMeta({ layout: 'admin' });
 useSeoMeta({title:'Payout Administration | goDan'});
 type Payout={id:string;seller_id:string;amount:number;currency:string;payout_method:string;destination_summary:string;status:string;seller_note:string|null;admin_note:string|null;payment_reference:string|null;requested_at:string;updated_at:string;processed_at:string|null};
 type Audit={id:string;payout_request_id:string;actor_id:string;action:string;previous_status:string|null;new_status:string;note:string|null;payment_reference:string|null;created_at:string};
