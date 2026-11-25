@@ -5,7 +5,7 @@ type Refund={id:string;order_id:string;payment_id:string;requested_by:string;amo
 type Audit={id:string;refund_id:string;actor_id:string|null;action:string;previous_status:string|null;new_status:string|null;note:string|null;provider_reference:string|null;created_at:string};
 const sb=useNuxtApp().$supabase as any;
 const loading=ref(true),authorized=ref(false),canWrite=ref(false),error=ref(''),rows=ref<Refund[]>([]),audit=ref<Audit[]>([]);
-const orderId=ref(''),refundAmount=ref(''),refundReason=ref(''),submitting=ref(false),submitMessage=ref('');
+const orderId=ref(''),refundAmount=ref(''),refundReason=ref(''),submitting=ref(false),submitMessage=ref(''),idempotencyKey=ref('');
 const money=(v:number,c:string)=>new Intl.NumberFormat('en-KE',{style:'currency',currency:c}).format(Number(v||0));
 const stats=computed(()=>({pending:rows.value.filter(r=>['pending','processing','needs_attention'].includes(r.status)).length,processed:rows.value.filter(r=>r.status==='processed').length,failed:rows.value.filter(r=>r.status==='failed').length,total:rows.value.reduce((s,r)=>s+Number(r.amount||0),0)}));
 async function load(){loading.value=true;error.value='';
@@ -18,16 +18,18 @@ async function submitRefund(){
   error.value='';submitMessage.value='';
   const amount=Number(refundAmount.value);
   if(!orderId.value.trim()||!Number.isFinite(amount)||amount<=0||!refundReason.value.trim()){error.value='Enter the order ID, a valid amount, and a refund reason.';return;}
+  if(!confirm('Submit a Paystack refund of KES '+amount.toFixed(2)+' for order '+orderId.value.trim()+'? This action sends a real refund request.'))return;
+  if(!idempotencyKey.value)idempotencyKey.value=crypto.randomUUID();
   submitting.value=true;
   try{
     const {data:sessionData,error:sessionError}=await sb.auth.getSession();
     if(sessionError||!sessionData.session?.access_token)throw new Error('Your session expired. Please sign in again.');
     const result=await $fetch<{refundId:string;reference:string;status:string}>('/api/admin/refunds/create',{
-      method:'POST',headers:{Authorization:'Bearer '+sessionData.session.access_token},
+      method:'POST',headers:{Authorization:'Bearer '+sessionData.session.access_token,'Idempotency-Key':idempotencyKey.value},
       body:{orderId:orderId.value.trim(),amount,reason:refundReason.value.trim()},
     });
     submitMessage.value='Refund submitted to Paystack. Reference: '+result.reference+' (status: '+result.status+')';
-    orderId.value='';refundAmount.value='';refundReason.value='';
+    orderId.value='';refundAmount.value='';refundReason.value='';idempotencyKey.value='';
     await load();
   }catch(e:any){error.value=e?.data?.statusMessage||e?.data?.message||e?.message||'Refund request failed.';}
   finally{submitting.value=false;}
