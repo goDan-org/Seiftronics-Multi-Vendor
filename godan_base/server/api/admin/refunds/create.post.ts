@@ -45,5 +45,5 @@ export default defineEventHandler(async (event) => {
   const mapped=allowed.includes(providerStatus)?providerStatus:'pending';
   const {error:updateError}=await admin.rpc('admin_update_refund_provider_status',{p_reference:refundRef,p_status:mapped,p_provider_refund_id:result.data?.id?String(result.data.id):null,p_provider_status:String(result.data?.status||mapped),p_provider_response:result.data||{}});
   if(updateError) throw createError({statusCode:500,statusMessage:'Refund was submitted to Paystack but status recording failed. Reconcile by refund reference.'});
-  return {refundId:refund.id,reference:refundRef,status:mapped};
+  return {refundId:refund.id,reference:refundRef,status:mapped,amount:body.amount,currency:payment.currency};
 });
