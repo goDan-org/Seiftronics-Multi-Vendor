@@ -4,7 +4,6 @@ const email = ref('')
 const password = ref('')
 const busy = ref(false)
 const error = ref('')
-const config = useRuntimeConfig()
 onMounted(async () => {
   if (!sb) return
   const { data } = await sb.auth.getSession()
@@ -17,9 +16,9 @@ async function signIn() {
   try {
     const { error: authError } = await sb.auth.signInWithPassword({ email: email.value, password: password.value })
     if (authError) throw authError
-    const { data: permissions, error: permissionError } = await sb.rpc('get_my_admin_permissions')
+    const { data: isAdmin, error: permissionError } = await sb.rpc('is_admin')
     if (permissionError) throw permissionError
-    if (!(permissions || []).includes('admin.access') && !(permissions || []).includes('finance.read') && !(permissions || []).includes('finance.write') && !(permissions || []).includes('catalog.write')) {
+    if (isAdmin !== true) {
       await sb.auth.signOut()
       throw new Error('Your account does not have administrator permissions.')
     }
