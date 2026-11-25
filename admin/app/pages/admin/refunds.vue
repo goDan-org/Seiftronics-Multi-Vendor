@@ -9,7 +9,7 @@ const orderId=ref(''),refundAmount=ref(''),refundReason=ref(''),submitting=ref(f
 const money=(v:number,c:string)=>new Intl.NumberFormat('en-KE',{style:'currency',currency:c}).format(Number(v||0));
 const stats=computed(()=>({pending:rows.value.filter(r=>['pending','processing','needs_attention'].includes(r.status)).length,processed:rows.value.filter(r=>r.status==='processed').length,failed:rows.value.filter(r=>r.status==='failed').length,total:rows.value.reduce((s,r)=>s+Number(r.amount||0),0)}));
 async function load(){loading.value=true;error.value='';
- try{const {data:user,error:authError}=await sb.auth.getUser();if(authError||!user.user){await navigateTo('/my-account');return;}
+ try{const {data:user,error:authError}=await sb.auth.getUser();if(authError||!user.user){await navigateTo('/login');return;}
  const {data:perms,error:permError}=await sb.rpc('get_my_admin_permissions');if(permError)throw permError;authorized.value=(perms||[]).includes('finance.read')||(perms||[]).includes('finance.write');canWrite.value=(perms||[]).includes('finance.write');if(!authorized.value)return;
  const [r,a]=await Promise.all([sb.from('marketplace_refunds').select('*').order('created_at',{ascending:false}),sb.from('marketplace_refund_audit').select('*').order('created_at',{ascending:false}).limit(100)]);
  if(r.error)throw r.error;if(a.error)throw a.error;rows.value=r.data||[];audit.value=a.data||[];
