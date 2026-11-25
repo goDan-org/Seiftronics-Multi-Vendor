@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'default' });
+definePageMeta({ layout: 'admin' });
 useSeoMeta({ title: 'Payment Ledger Integrity | goDan' });
 
 type Issue = {
