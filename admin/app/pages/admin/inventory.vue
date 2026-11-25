@@ -22,7 +22,7 @@ async function load(){
 onMounted(async()=>{
  if(!supabase){error.value='Supabase is not configured.';checking.value=false;return;}
  const {data:userData,error:authError}=await supabase.auth.getUser();
- if(authError||!userData.user){await navigateTo('/my-account');return;}
+ if(authError||!userData.user){await navigateTo('/login');return;}
  const {data:role,error:roleError}=await supabase.rpc('is_godan_admin');
  if(roleError){error.value='Admin permissions could not be verified. Apply the admin and inventory migrations.';checking.value=false;return;}
  allowed.value=role===true;checking.value=false;if(allowed.value)await load();
