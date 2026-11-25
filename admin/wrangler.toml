@@ -1,0 +1,4 @@
+name = "godan-admin"
+compatibility_date = "2026-11-25"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./dist"
