@@ -23,10 +23,9 @@ onMounted(async () => {
     const { data: userData, error: authError } = await sb.auth.getUser()
     if (authError || !userData.user) { await navigateTo('/login'); return }
     userEmail.value = userData.user.email || ''
-    const { data: perms, error: permError } = await sb.rpc('get_my_admin_permissions')
-    if (permError) throw permError
-    const isAdmin = (perms || []).some((p: string) => ['admin.access','catalog.write','finance.read','finance.write','orders.write','sellers.write'].includes(p))
-    if (!isAdmin) { denied.value = true; return }
+    const { data: isAdmin, error: adminError } = await sb.rpc('is_admin')
+    if (adminError) throw adminError
+    if (isAdmin !== true) { denied.value = true; return }
     const [products, orders, payments] = await Promise.all([
       sb.from('products').select('id', { count: 'exact', head: true }),
       sb.from('orders').select('id,status'),
