@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:false});
+definePageMeta({ layout: 'admin' });
 type Product={id:string;name:string;stock:number;status:string};
 type Movement={id:string;delta:number;stock_before:number;stock_after:number;reason:string;created_at:string;products?:{name:string}|null};
 const supabase=useNuxtApp().$supabase;
