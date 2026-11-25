@@ -7,7 +7,9 @@ const error = ref('')
 const userEmail = ref('')
 const stats = ref({ products: 0, orders: 0, pending: 0, paidPayments: 0 })
 const modules = [
-  { title: 'Product catalog', detail: 'Products, categories and inventory', path: '/admin/products', icon: '▦', group: 'Store' },
+  { title: 'Product catalog', detail: 'Create and manage marketplace listings', path: '/admin/products', icon: '▦', group: 'Store' },
+  { title: 'Inventory', detail: 'Stock levels and inventory controls', path: '/admin/inventory', icon: '▣', group: 'Store' },
+  { title: 'Categories', detail: 'Manage product categories', path: '/admin/categories', icon: '▧', group: 'Store' },
   { title: 'Order management', detail: 'Review and fulfill customer orders', path: '/admin/orders', icon: '▤', group: 'Store' },
   { title: 'Seller operations', detail: 'Applications, sellers and marketplace', path: '/admin/seller-applications', icon: '♙', group: 'Marketplace' },
   { title: 'Customer accounts', detail: 'Customer directory and support', path: '/admin/customers', icon: '♧', group: 'Marketplace' },
@@ -19,7 +21,9 @@ const modules = [
 ]
 const nav = [
   {label:'Overview',icon:'⌂',active:true,href:'/' },
-  {label:'Products & inventory',icon:'▦',href:'/admin/products'},
+  {label:'Products',icon:'▦',href:'/admin/products'},
+  {label:'Inventory',icon:'▣',href:'/admin/inventory'},
+  {label:'Categories',icon:'▧',href:'/admin/categories'},
   {label:'Orders',icon:'▤',href:'/admin/orders'},
   {label:'Sellers & marketplace',icon:'♙',href:'/admin/seller-applications'},
   {label:'Customers',icon:'♧',href:'/admin/customers'},
