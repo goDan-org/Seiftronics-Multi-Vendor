@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:false});
+definePageMeta({ layout: 'admin' });
 type Order={id:string;user_id:string;status:string;subtotal:number;shipping:number;total:number;currency:string;created_at:string;order_items?:Array<{name:string;quantity:number;unit_price:number}>};
 const supabase=useNuxtApp().$supabase;const checking=ref(true),allowed=ref(false),loading=ref(false),error=ref('');
 const orders=ref<Order[]>([]),filter=ref('all');
