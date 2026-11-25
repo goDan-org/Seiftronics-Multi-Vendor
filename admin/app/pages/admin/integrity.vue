@@ -25,7 +25,7 @@ async function load() {
   try {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
-      await navigateTo('/my-account');
+      await navigateTo('/login');
       return;
     }
     const { data: permissions, error: permissionsError } = await supabase.rpc('get_my_admin_permissions');
