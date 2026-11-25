@@ -29,7 +29,7 @@ async function loadData() {
 onMounted(async () => {
   if(!supabase) { error.value='Supabase is not configured.'; checking.value=false; return; }
   const {data:authData,error:authError}=await supabase.auth.getUser();
-  if(authError || !authData.user){ await navigateTo('/my-account'); return; }
+  if(authError || !authData.user){ await navigateTo('/login'); return; }
   const {data:roleData,error:roleError}=await supabase.rpc('is_godan_admin');
   if(roleError){error.value='Could not check admin permissions. Apply the admin SQL migration first.';checking.value=false;return;}
   allowed.value=roleData===true; checking.value=false;

@@ -7,7 +7,9 @@ const error = ref('')
 const userEmail = ref('')
 const stats = ref({ products: 0, orders: 0, pending: 0, paidPayments: 0 })
 const modules = [
-  { title: 'Product catalog', detail: 'Products, categories and inventory', path: '/admin/products', icon: '▦', group: 'Store' },
+  { title: 'Product catalog', detail: 'Create and manage marketplace listings', path: '/admin/products', icon: '▦', group: 'Store' },
+  { title: 'Inventory', detail: 'Stock levels and inventory controls', path: '/admin/inventory', icon: '▣', group: 'Store' },
+  { title: 'Categories', detail: 'Manage product categories', path: '/admin/categories', icon: '▧', group: 'Store' },
   { title: 'Order management', detail: 'Review and fulfill customer orders', path: '/admin/orders', icon: '▤', group: 'Store' },
   { title: 'Seller operations', detail: 'Applications, sellers and marketplace', path: '/admin/seller-applications', icon: '♙', group: 'Marketplace' },
   { title: 'Customer accounts', detail: 'Customer directory and support', path: '/admin/customers', icon: '♧', group: 'Marketplace' },
@@ -19,15 +21,17 @@ const modules = [
 ]
 const nav = [
   {label:'Overview',icon:'⌂',active:true,href:'/' },
-  {label:'Products & inventory',icon:'▦',href:config.public.storefrontUrl+'/admin/products'},
-  {label:'Orders',icon:'▤',href:config.public.storefrontUrl+'/admin/orders'},
-  {label:'Sellers & marketplace',icon:'♙',href:config.public.storefrontUrl+'/admin/seller-applications'},
-  {label:'Customers',icon:'♧',href:config.public.storefrontUrl+'/admin/customers'},
-  {label:'Payments',icon:'₦',href:config.public.storefrontUrl+'/admin/payments'},
-  {label:'Payouts',icon:'↗',href:config.public.storefrontUrl+'/admin/payouts'},
-  {label:'Reconciliation',icon:'≋',href:config.public.storefrontUrl+'/admin/reconciliation'},
-  {label:'Integrity checks',icon:'◈',href:config.public.storefrontUrl+'/admin/integrity'},
-  {label:'Refunds',icon:'↩',href:config.public.storefrontUrl+'/admin/refunds'},
+  {label:'Products',icon:'▦',href:'/admin/products'},
+  {label:'Inventory',icon:'▣',href:'/admin/inventory'},
+  {label:'Categories',icon:'▧',href:'/admin/categories'},
+  {label:'Orders',icon:'▤',href:'/admin/orders'},
+  {label:'Sellers & marketplace',icon:'♙',href:'/admin/seller-applications'},
+  {label:'Customers',icon:'♧',href:'/admin/customers'},
+  {label:'Payments',icon:'₦',href:'/admin/payments'},
+  {label:'Payouts',icon:'↗',href:'/admin/payouts'},
+  {label:'Reconciliation',icon:'≋',href:'/admin/reconciliation'},
+  {label:'Integrity checks',icon:'◈',href:'/admin/integrity'},
+  {label:'Refunds',icon:'↩',href:'/admin/refunds'},
 ]
 onMounted(async () => {
   if (!sb) { error.value = 'Backend configuration is missing.'; loading.value = false; return }
@@ -99,7 +103,7 @@ async function signOut() { await sb?.auth.signOut(); await navigateTo('/login') 
       </section>
       <div class="page-heading" style="margin-top:29px;margin-bottom:13px"><div><h1 style="font-size:19px">Management modules</h1><p>Access store operations, marketplace controls and finance tools.</p></div></div>
       <section class="module-grid">
-        <a v-for="module in modules" :key="module.title" class="module-card" :href="config.public.storefrontUrl + module.path"><div class="module-icon">{{module.icon}}</div><h3>{{module.title}}</h3><p>{{module.detail}}</p><span class="module-open">Open module ↗</span></a>
+        <a v-for="module in modules" :key="module.title" class="module-card" :href="module.path"><div class="module-icon">{{module.icon}}</div><h3>{{module.title}}</h3><p>{{module.detail}}</p><span class="module-open">Open module ↗</span></a>
       </section>
       <footer class="admin-footer"><span>goDan Admin Portal · Private operational interface</span><span>Secure workspace · noindex</span></footer>
     </main>

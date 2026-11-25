@@ -10,7 +10,7 @@ const statuses=['requested','approved','processing','paid','rejected','cancelled
 const money=(v:number,c:string)=>new Intl.NumberFormat('en-KE',{style:'currency',currency:c}).format(Number(v||0));
 const stats=computed(()=>({requested:rows.value.filter(x=>x.status==='requested').length,approved:rows.value.filter(x=>x.status==='approved').length,processing:rows.value.filter(x=>x.status==='processing').length,paid:rows.value.filter(x=>x.status==='paid').length}));
 async function load(){loading.value=true;error.value='';
- try{const {data:user,error:authError}=await sb.auth.getUser();if(authError||!user.user){await navigateTo('/my-account');return;}
+ try{const {data:user,error:authError}=await sb.auth.getUser();if(authError||!user.user){await navigateTo('/login');return;}
  const {data:perms,error:permError}=await sb.rpc('get_my_admin_permissions');if(permError)throw permError;authorized.value=(perms||[]).includes('finance.write')||(perms||[]).includes('finance.read');writeAccess.value=(perms||[]).includes('finance.write');if(!authorized.value)return;
  const [p,a]=await Promise.all([sb.from('marketplace_payout_requests').select('*').order('requested_at',{ascending:false}),sb.from('marketplace_payout_audit').select('*').order('created_at',{ascending:false}).limit(100)]);
  if(p.error)throw p.error; if(a.error)throw a.error;rows.value=p.data||[];audit.value=a.data||[];

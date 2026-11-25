@@ -34,7 +34,7 @@ async function loadApplications() {
     if (!supabase) throw new Error('Backend unavailable');
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
-      await navigateTo('/my-account');
+      await navigateTo('/login');
       return;
     }
     const { data: adminData, error: adminError } = await supabase.rpc('is_admin');
