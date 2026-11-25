@@ -4,13 +4,12 @@ on:
   push:
     branches:
       - main
-      - feature/godan-admin-foundation
   pull_request:
     branches:
       - main
 
 jobs:
-  storefront-build:
+  admin-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,10 +18,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Type check
-        run: npm run typecheck
-      - name: Build storefront and admin
+      - name: Install admin dependencies
+        working-directory: admin
+        run: npm install
+      - name: Build standalone admin for Cloudflare Pages
+        working-directory: admin
         run: npm run build
