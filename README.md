@@ -1,135 +1,176 @@
-# GoDan Shop
+# goDan Shop
 
-GoDan is a Kenyan online marketplace storefront for [godan.co.ke](https://godan.co.ke). It uses Nuxt, Supabase for authentication and marketplace data, and Paystack for payments. 
+**goDan Shop** is a Kenyan marketplace storefront for [godan.co.ke](https://godan.co.ke). The application uses Nuxt, Supabase, Cloudflare Pages/Workers, and Paystack for checkout.
 
-## Requirements
+## Production services
 
-- Node.js 22 or later
-- A Supabase project
-- A Cloudflare account
-- A Paystack account for live payments
+| Service | URL / location | Role |
+|---|---|---|
+| Storefront | https://godan.co.ke | Product discovery, customer accounts, cart and checkout |
+| API | https://api.godan.co.ke | Server-side checkout/payment initialization and Paystack webhook |
+| API health | https://api.godan.co.ke/api/health | API availability check |
+| Database/auth | Supabase | Authentication, marketplace data, orders, payment and shipment records |
+| Payments | Paystack | Hosted payment authorization and payment verification |
 
-## Local setup
+The API root may return `Not found`; this is expected because the Worker is API-only. Check its health at `/api/health`.
 
-1. Install dependencies:
+## Technology
 
-   ```sh
-   npm ci
-   ```
+- Nuxt 4 and Vue
+- Supabase Auth, Postgres, Storage and RPC
+- Cloudflare Pages (storefront)
+- Cloudflare Workers (payment API)
+- Paystack (payments)
 
-2. Copy `.env.example` to `.env` and set the storefront values:
+## Repository layout
 
-   | Variable | Purpose |
-   | --- | --- |
-   | `NUXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-   | `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable/anon key |
-   | `NUXT_PUBLIC_API_BASE` | Local or deployed payment Worker URL |
-   | `NUXT_PUBLIC_SITE_URL` | Storefront URL; production is `https://godan.co.ke` |
-   | `NUXT_PUBLIC_AUTH_PROVIDERS` | Optional comma-separated Supabase OAuth providers, e.g. `google,facebook` |
+- `godan_base/` — storefront application/configuration
+- `workers/paystack.ts` — API routes and payment webhook handling
+- `workers/wrangler.toml` — Cloudflare Worker configuration
+- `workers/package.json` — Worker dependencies and scripts
+- `supabase/migrations/` — schema, policies, RPCs, marketplace and shipping migrations
+- `docs/` — supporting documentation
 
-3. Copy `workers/.dev.vars.example` to `workers/.dev.vars` and configure the local payment Worker. Use Paystack test credentials for local development.
+## Prerequisites
 
-4. Apply the migration in `supabase/migrations/` to your Supabase project. Configure the Supabase Auth redirect URLs for your storefront and OAuth providers. Add products and categories, then upload product images to the public `product-images` storage bucket.
+- Node.js 22+
+- npm
+- Supabase project
+- Cloudflare account
+- Paystack account (start with test credentials)
 
-5. Start the storefront and Worker in separate terminals:
+## Local development
 
-   ```sh
-   npm run dev
-   npx wrangler dev --config workers/wrangler.toml
-   ```
+Run these commands from the repository root:
 
-   The storefront runs at `http://localhost:3000`. Set `NUXT_PUBLIC_API_BASE=http://localhost:8787` in `.env` for local checkout.
+```bash
+npm ci
+cp godan_base/.env.example godan_base/.env
+```
 
-## Deploy to Cloudflare
+Fill in the public Supabase values in the environment file used by your Nuxt build. For checkout/API local development, create `workers/.dev.vars` from `workers/.dev.vars.example` and set the Worker values there. Never commit environment files or secrets.
 
-The button deploys the **payment API Worker**. The storefront is deployed separately to Cloudflare Pages.
+Start the storefront:
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/godanke/goDan-e-commerse/tree/main/workers)
+```bash
+npm run dev
+```
 
-### 1. Configure and deploy the payment Worker
+Start the API Worker in another terminal:
 
-The Worker in `workers/paystack.ts` creates server-priced orders, initializes Paystack transactions, and verifies signed webhooks.
+```bash
+npm run dev -- --config workers/wrangler.toml
+```
 
-1. Log in to Cloudflare:
+Local checkout should use the local Worker URL (usually `http://localhost:8787`) via `NUXT_PUBLIC_API_BASE`. In production the default API base is `https://api.godan.co.ke`.
 
-   ```sh
-   npx wrangler login
-   ```
+## Environment configuration
 
-2. Deploy the Worker:
+### Cloudflare Pages — storefront
 
-   ```sh
-   npm run deploy:cloudflare:worker
-   ```
+Configure these variables in the Pages project for both Production and Preview as appropriate:
 
-3. In **Workers & Pages → godan-api → Settings → Variables and Secrets**, add these **plain-text variables**:
+| Variable | Description |
+|---|---|
+| `NUXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anon/publishable key |
+| `NUXT_PUBLIC_SITE_URL` | Canonical storefront URL (production: `https://godan.co.ke`) |
+| `NUXT_PUBLIC_API_BASE` | API base URL (production: `https://api.godan.co.ke`) |
+| `NUXT_PUBLIC_AUTH_PROVIDERS` | Optional comma-separated OAuth providers |
 
-   | Variable | Value |
-   | --- | --- |
-   | `SUPABASE_URL` | Supabase project URL |
-   | `SUPABASE_ANON_KEY` | Supabase publishable/anon key |
-   | `PAYSTACK_CALLBACK_URL` | `https://godan.co.ke` |
-   | `WORKER_ALLOWED_ORIGIN` | `https://godan.co.ke` (already set in `workers/wrangler.toml`) |
+### Cloudflare Worker — API
 
-4. Add these as **Worker secrets**, not plain variables:
+Worker name: `godan-api`  
+Custom domain: `https://api.godan.co.ke`
 
-   ```sh
-   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config workers/wrangler.toml
-   npx wrangler secret put PAYSTACK_SECRET_KEY --config workers/wrangler.toml
-   ```
+Set the following Worker variables:
 
-   Cloudflare assigns the Worker a `workers.dev` URL. Use that URL as `NUXT_PUBLIC_API_BASE` in the Pages settings. Configure the Paystack webhook to `https://<worker-host>/api/payments/paystack/webhook`.
+| Variable | Type | Value |
+|---|---|---|
+| `SUPABASE_URL` | Variable | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Variable | Supabase anon/publishable key |
+| `PAYSTACK_CALLBACK_URL` | Variable | `https://godan.co.ke` |
+| `WORKER_ALLOWED_ORIGIN` | Variable | `https://godan.co.ke` |
 
-The Deploy button creates the Worker from the self-contained `workers/` directory. If configuring the generated Git build manually, use root directory `/`, build command `npm ci`, and deploy command `npm run deploy`. After deployment, add the variables and secrets above before accepting payments. The deploy script preserves variables set in the Cloudflare dashboard.
+Set these as **Worker secrets**, not plain text variables:
 
-### 2. Deploy the storefront to Cloudflare Pages
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `PAYSTACK_SECRET_KEY`
 
-1. Create a Pages project once, with `main` as its production branch:
+Never commit secrets or expose them in `NUXT_PUBLIC_*` variables.
 
-   ```sh
-   npx wrangler pages project create godan-shop --production-branch main
-   ```
+## Deploy
 
-2. Before deploying, add these values in **Workers & Pages → godan-shop → Settings → Variables and Secrets** for both Production and Preview. These must be available to the Pages build as well as the deployed Worker:
+### API Worker
 
-   | Variable | Value |
-   | --- | --- |
-   | `NUXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-   | `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable/anon key |
-   | `NUXT_PUBLIC_API_BASE` | Deployed payment Worker URL |
-   | `NUXT_PUBLIC_SITE_URL` | `https://godan.co.ke` |
-   | `NUXT_PUBLIC_AUTH_PROVIDERS` | Optional OAuth providers, e.g. `google,facebook` |
+From repository root:
 
-   The build log should list the configured values, not say `Build environment variables: (none found)`. Without the Supabase URL and anon key, server rendering cannot connect to the catalog and the storefront will fail.
+```bash
+npm run deploy:cloudflare:worker
+```
 
-3. This repository's Pages command builds locally and then uploads the output. Put the same production `NUXT_PUBLIC_*` values in your ignored local `.env` before running it, so they are available during the build.
+The deploy script uses `workers/wrangler.toml`. The Worker domain should be configured in Cloudflare. Health check:
 
-4. Deploy from the repository root:
+```
+https://api.godan.co.ke/api/health
+```
 
-   ```sh
-   npm run deploy:cloudflare:pages
-   ```
+Expected response:
 
-   This builds with the Cloudflare Pages Nitro preset and uploads `dist/` to the `godan-shop` Pages project.
+```json
+{ "ok": true, "service": "godan-api" }
+```
 
-5. In the Pages project, add `godan.co.ke` as a custom domain and complete the DNS setup in Cloudflare. Add the storefront URL to Supabase Auth's allowed redirect URLs and configure the corresponding OAuth provider settings.
+Configure the Paystack webhook URL in the Paystack dashboard:
+
+```
+https://api.godan.co.ke/api/payments/paystack/webhook
+```
+
+### Storefront
+
+Build and deploy to Cloudflare Pages:
+
+```bash
+npm run build:cloudflare
+npm run deploy:cloudflare:pages
+```
+
+Ensure the Pages project has its environment variables set before the production build. The custom domain `godan.co.ke` should be connected to the Pages project, and Supabase Auth redirect URLs should include the storefront domain.
+
+## Checkout and payment flow
+
+1. Customer signs in and submits checkout.
+2. Storefront sends product IDs, quantities and customer details to the API with the user's Supabase bearer token.
+3. Backend validates the session and creates an order using database-controlled product/stock/price values.
+4. API initializes a Paystack transaction using the server-calculated total.
+5. Customer completes payment on Paystack and returns to the storefront order confirmation route.
+6. Paystack webhook is received at the API. The Worker validates the signature and verifies payment details against the pending transaction before marking the order paid.
+
+Do not manually mark orders paid to simulate successful payment. Use Paystack test mode and verify the webhook-driven update.
+
+## Shipping status
+
+Shipping rates, shipment records, tracking events, and shipment creation after payment are being developed. The selected shipping rate/fee must be validated and included in the server-calculated checkout total before shipping payment collection is considered production-ready. Verify checkout, payment, order status, shipment creation, and tracking end-to-end before accepting live orders.
 
 ## Validation
 
-```sh
+Run the following from repository root:
+
+```bash
 npm run typecheck
 npm run lint
 npm run build:cloudflare
 ```
 
-Never commit `.env`, `.dev.vars`, Supabase service-role keys, or Paystack secret keys. The service-role key and Paystack secret belong only in Worker secrets.
+## Security
 
-## Project layout
+- Never commit `.env`, `.dev.vars`, or other credential files.
+- Service-role and Paystack secrets must remain server-side in Worker secrets.
+- Client-side Supabase code uses only the anon/publishable key.
+- Use Paystack test credentials and test payments before live transactions.
+- Keep database migrations in `supabase/migrations/` and review RLS policies for any new tables.
 
-- `godan_base/` — Nuxt storefront layer
-- `workers/paystack.ts` — payment API and webhook Worker
-- `workers/wrangler.toml` — Worker deployment configuration
-- `wrangler.toml` — Cloudflare Pages configuration
-- `supabase/migrations/` — marketplace database schema, row-level security, and order functions
+## Contribution workflow
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for development and contribution guidance.
+Please use feature branches and pull requests into the default branch. Describe the change, tests/build validation, any migrations, and required environment changes. See [CONTRIBUTING.md](./CONTRIBUTING.md).
