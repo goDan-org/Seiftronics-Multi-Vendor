@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'Electronics Shopping FAQs | SeifTronics Kenya';
+const title = 'Electronics Shopping FAQs | North Eastern Kenya';
 const description = 'Answers about buying electronics from SeifTronics, regional delivery, product availability, payments, bulk orders and business restocking in Garissa, Wajir and Mandera.';
 const faqs = [
   { question: 'Where is SeifTronics based?', answer: 'SeifTronics is headquartered in Wajir Town, Wajir County, Kenya. We focus on regional electronics supply for Garissa, Wajir and Mandera.' },
