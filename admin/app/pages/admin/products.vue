@@ -71,12 +71,12 @@ async function changeStatus(product:Product){
       <section class="max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
         <h1 class="text-xl font-semibold">Admin access required</h1>
         <p class="mt-2 text-sm text-slate-400">{{ error || 'Your account is not authorized to manage products.' }}</p>
-        <NuxtLink to="/admin" class="mt-5 inline-block rounded-lg bg-violet-600 px-4 py-2">Admin home</NuxtLink>
+        <NuxtLink to="/" class="mt-5 inline-block rounded-lg bg-violet-600 px-4 py-2">Admin home</NuxtLink>
       </section>
     </div>
     <div v-else class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <header class="flex flex-wrap items-center justify-between gap-4">
-        <div><NuxtLink to="/admin" class="text-sm text-violet-400">← Admin dashboard</NuxtLink><h1 class="mt-2 text-2xl font-bold">Products</h1><p class="mt-1 text-sm text-slate-400">Catalog inventory and publishing</p></div>
+        <div><NuxtLink to="/" class="text-sm text-violet-400">← Admin dashboard</NuxtLink><h1 class="mt-2 text-2xl font-bold">Products</h1><p class="mt-1 text-sm text-slate-400">Catalog inventory and publishing</p></div>
         <button @click="showForm=!showForm" class="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold hover:bg-violet-500">{{showForm?'Close form':'＋ Add product'}}</button>
       </header>
       <div v-if="error" class="mt-5 rounded-lg border border-rose-900 bg-rose-950/50 p-3 text-sm text-rose-300">{{error}}</div>
