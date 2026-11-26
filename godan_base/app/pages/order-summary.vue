@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Order } from '#types/gql';
 
-const { params, name } = useRoute();
+const route = useRoute();
+const { params, name } = route;
 const { formatDate, getErrorMessage } = useHelpers();
 const { t } = useI18n();
 const { refreshCart } = useCart();
@@ -21,6 +22,7 @@ let orderRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 let orderRefreshAttempts = 0;
 
 onMounted(async () => {
+  if (isCheckoutPage.value) await verifyPaymentStatus();
   await getOrder();
   if (order.value?.status === 'PAID') await refreshCart();
   else scheduleOrderRefresh();
@@ -44,6 +46,7 @@ async function refreshPaymentStatus(): Promise<void> {
     return;
   }
   if (data?.status === 'pending') {
+    if (orderRefreshAttempts % 4 === 0) await verifyPaymentStatus();
     scheduleOrderRefresh();
     return;
   }
@@ -111,9 +114,25 @@ async function getOrder() {
   isLoaded.value = true;
 }
 
+const verifyPaymentStatus = async (): Promise<void> => {
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session?.access_token) return;
+    await $fetch('/api/checkout/verify', {
+      params: { orderId: String(params.orderId) },
+      headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+    });
+  } catch (error) {
+    // Webhook/reconciliation remains the backup when callback verification is temporarily unavailable.
+    console.warn('[order] Callback payment verification did not complete', error);
+  }
+};
+
+
 const refreshOrder = async () => {
   if (orderRefreshTimer) clearTimeout(orderRefreshTimer);
   isLoaded.value = false;
+  if (isCheckoutPage.value) await verifyPaymentStatus();
   await getOrder();
   if (order.value?.status === 'PAID') await refreshCart();
   else {
