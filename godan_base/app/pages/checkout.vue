@@ -146,6 +146,8 @@ const debouncedShippingQuote = useDebounceFn(calculateCheckoutShipping, 500);
 watch(
   () => [shipToDifferentAddress.value, selectedDeliveryAddress.value?.state, selectedDeliveryAddress.value?.city, selectedDeliveryAddress.value?.country],
   () => {
+    shippingQuoteRequest += 1;
+    shippingQuoteLoading.value = false;
     shippingQuote.value = null;
     shippingQuoteError.value = '';
     if (selectedDeliveryAddress.value?.state && selectedDeliveryAddress.value?.city && selectedDeliveryAddress.value?.country) {
