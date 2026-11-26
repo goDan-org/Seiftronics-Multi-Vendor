@@ -26,19 +26,19 @@ async function signOut(){await sb?.auth.signOut();await navigateTo('/login')}
 <template>
 <div class="admin-shell unified-shell">
  <aside class="admin-sidebar unified-sidebar">
-  <div class="admin-brand"><div class="brand-mark">gD</div><div><div class="brand-name">goDan control</div><div class="brand-caption">Marketplace operations</div></div></div>
+  <div class="admin-brand"><div class="brand-mark">ST</div><div><div class="brand-name">SeifTronics Admin</div><div class="brand-caption">Marketplace operations</div></div></div>
   <nav v-for="group in groups" :key="group" class="unified-nav-group">
    <div class="sidebar-label">{{group}}</div>
    <div class="sidebar-nav">
     <NuxtLink v-for="item in navigation.filter(n=>n.group===group)" :key="item.href" :to="item.href" class="sidebar-link" :class="{active:route.path===item.href}"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></NuxtLink>
    </div>
   </nav>
-  <div class="sidebar-bottom"><strong>goDan marketplace</strong><p>Secure marketplace administration with permission-checked tools.</p></div>
+  <div class="sidebar-bottom"><strong>SeifTronics marketplace</strong><p>Secure marketplace administration with permission-checked tools.</p></div>
  </aside>
  <main class="admin-main unified-main">
   <header class="admin-topbar unified-topbar">
    <div class="breadcrumb">Workspace / <b>{{route.path==='/'?'Overview':route.path.split('/').filter(Boolean).at(-1)?.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}}</b></div>
-   <div class="topbar-right"><a class="top-action" :href="String(config.public.storefrontUrl || 'https://godan.co.ke')" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase()||'AD'}}</div><div><div class="user-name">{{userEmail||'Administrator'}}</div><div class="user-role">Administrator</div></div></div></div>
+   <div class="topbar-right"><a class="top-action" :href="String(config.public.storefrontUrl || 'https://seiftronics.co.ke')" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase()||'AD'}}</div><div><div class="user-name">{{userEmail||'Administrator'}}</div><div class="user-role">Administrator</div></div></div></div>
   </header>
   <section class="unified-content"><slot /></section>
  </main>
