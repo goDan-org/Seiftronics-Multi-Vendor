@@ -9,6 +9,11 @@ const [{ data: categoriesData }, { data: productsData }] = await Promise.all([
 
 const productCategories = computed(() => categoriesData.value?.slice(0, 6) ?? []);
 const popularProducts = computed(() => productsData.value?.slice(0, 5) ?? []);
+const regionalPages = [
+  { county: 'Garissa', path: '/electronics/garissa' },
+  { county: 'Wajir', path: '/electronics/wajir' },
+  { county: 'Mandera', path: '/electronics/mandera' },
+];
 
 useSeoMeta({
   title: 'Electronics for North Eastern Kenya',
@@ -73,6 +78,22 @@ useSeoMeta({
         </div>
         <div class="flex items-center"><NuxtLink to="/contact" class="inline-flex rounded-lg border border-primary px-6 py-3 font-semibold text-primary">Ask about a trade order</NuxtLink></div>
       </div>
+    </section>
+
+
+    <section class="container my-12">
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold">Electronics supply across North Eastern Kenya</h2>
+        <p class="mt-2 max-w-3xl text-gray-600">Explore regional ordering information for Garissa, Wajir and Mandera. Stock and delivery options are confirmed for each product and destination.</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-3">
+        <NuxtLink v-for="region in regionalPages" :key="region.county" :to="region.path" class="rounded-xl border bg-white p-5 hover:border-primary">
+          <h3 class="font-semibold text-lg">{{ region.county }} County</h3>
+          <p class="mt-2 text-sm text-gray-600">Explore electronics supply options in {{ region.county }}.</p>
+          <span class="mt-4 inline-flex text-sm font-semibold text-primary">Explore county page →</span>
+        </NuxtLink>
+      </div>
+      <NuxtLink to="/wholesale-electronics" class="mt-5 inline-flex font-semibold text-primary">Wholesale and bulk electronics sourcing →</NuxtLink>
     </section>
 
     <section v-if="popularProducts" class="container my-16">
