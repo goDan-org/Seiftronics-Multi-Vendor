@@ -4,7 +4,6 @@ export function useCheckout() {
   const { customer, viewer } = useAuth();
   const { cart, refreshCart, isUpdatingCart } = useCart();
   const supabase = useSupabase();
-  const runtimeConfig = useRuntimeConfig();
   const orderInput = useState<{
     customerNote: string;
     paymentMethod: string | PaymentGateway;
@@ -54,9 +53,6 @@ export function useCheckout() {
         console.warn('[checkout] Proactive session refresh unavailable; will try the current session', refreshError);
       }
 
-      const apiBase = runtimeConfig.public.apiBase?.replace(/\/$/, '');
-      if (!apiBase) throw new Error('Payment API is not configured. Set NUXT_PUBLIC_API_BASE before checking out.');
-
       const items = cart.value.contents.nodes.map((item) => ({
         productId: String(item?.product?.node?.id ?? ''),
         quantity: Number(item?.quantity ?? 0),
@@ -69,7 +65,7 @@ export function useCheckout() {
         customerNote: orderInput.value.customerNote,
       };
       const initializePayment = (accessToken: string) =>
-        $fetch<{ orderId: string; authorizationUrl: string }>(`${apiBase}/api/payments/paystack/initialize`, {
+        $fetch<{ orderId: string; authorizationUrl: string }>('/api/checkout/initialize', {
           method: 'POST',
           headers: { Authorization: `Bearer ${accessToken}` },
           body: checkoutPayload,
