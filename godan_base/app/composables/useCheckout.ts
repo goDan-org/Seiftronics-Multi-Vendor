@@ -81,7 +81,7 @@ export function useCheckout() {
           body: checkoutPayload,
         });
 
-      let response: { orderId: string; authorizationUrl: string };
+      let response: { orderId: string; authorizationUrl?: string; paid?: boolean };
       try {
         response = await initializePayment(checkoutAccessToken);
       } catch (initialError: unknown) {
