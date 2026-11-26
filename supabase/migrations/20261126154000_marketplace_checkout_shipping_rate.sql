@@ -13,7 +13,7 @@ begin
     and lower(trim(town))=lower(trim(coalesce(p_shipping_address->>'city','')))
   for share;
   if not found then raise exception 'Selected delivery rate is no longer valid. Recalculate shipping.'; end if;
-  select * into v_order_id,v_total,v_currency from public.create_marketplace_order(p_user_id,p_items,p_shipping_address,p_billing_address,p_customer_note);
+  select order_id,total,currency into v_order_id,v_total,v_currency from public.create_marketplace_order(p_user_id,p_items,p_shipping_address,p_billing_address,p_customer_note);
   update public.orders set shipping=v_rate.fee,total=v_total+v_rate.fee,updated_at=now() where id=v_order_id;
   return query select v_order_id,v_total+v_rate.fee,v_currency;
 end;
