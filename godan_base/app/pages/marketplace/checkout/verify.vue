@@ -25,7 +25,7 @@ onMounted(async () => {
     status.value = 'failed'; message.value = error instanceof Error ? error.message : 'Could not confirm payment. Try again later.';
   }
 });
-useSeoMeta({ title: 'Payment status | goDan Marketplace' });
+useSeoMeta({ title: 'Payment status | Marketplace' });
 </script>
 <template>
   <main class="container mx-auto my-16 max-w-xl px-4">

@@ -26,7 +26,7 @@ async function load() {
 }
 watch(()=>route.params.slug,load);
 onMounted(load);
-useSeoMeta({ title: computed(() => product.value ? product.value.name + ' | goDan Marketplace' : 'Marketplace product | goDan'), description: computed(() => product.value?.description || 'Shop on goDan Marketplace') });
+useSeoMeta({ title: computed(() => product.value ? product.value.name + ' | Marketplace' : 'Marketplace product'), description: computed(() => product.value?.description || 'Shop on SeifTronics Marketplace') });
 </script>
 <template>
   <main class="container py-8">
@@ -48,7 +48,7 @@ useSeoMeta({ title: computed(() => product.value ? product.value.name + ' | goDa
         <div class="mt-4 flex items-baseline gap-3"><p class="text-2xl font-semibold">{{ formatPrice(product.price) }}</p><p v-if="product.compare_at_price && product.compare_at_price>product.price" class="text-gray-500 line-through">{{ formatPrice(product.compare_at_price) }}</p></div>
         <p class="mt-4 text-sm" :class="product.stock>0?'text-green-700':'text-red-700'">{{ product.stock>0?product.stock+' available':'Out of stock' }}</p>
         <div class="prose mt-6 max-w-none whitespace-pre-line text-gray-700">{{ product.description || 'No product description has been provided.' }}</div>
-        <div class="mt-8 rounded-xl border bg-gray-50 p-4"><p class="font-medium">Marketplace item</p><p class="mt-1 text-sm text-gray-600">Product is listed by an independent goDan seller. Checkout and seller contact features will be connected in the next marketplace release.</p></div>
+        <div class="mt-8 rounded-xl border bg-gray-50 p-4"><p class="font-medium">Marketplace item</p><p class="mt-1 text-sm text-gray-600">Product is listed by an independent SeifTronics seller. Checkout and seller contact features will be connected in the next marketplace release.</p></div>
         <button type="button" :disabled="product.stock < 1" @click="marketplaceCart.add({ productId: product.id, slug: product.slug, name: product.name, price: Number(product.price), image: images[0]?.url }, 1); addedToCart = true" class="mt-6 inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{{ product.stock > 0 ? 'Add to marketplace cart' : 'Out of stock' }}</button>
         <p v-if="addedToCart" class="mt-3 text-sm text-green-700">Added to cart.</p>
         <NuxtLink to="/marketplace/cart" class="ml-3 mt-6 inline-flex rounded-lg border px-5 py-3 font-medium">View cart</NuxtLink>

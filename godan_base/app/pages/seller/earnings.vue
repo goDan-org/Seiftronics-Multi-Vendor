@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'default' });
-useSeoMeta({ title: 'Seller Earnings | goDan' });
+useSeoMeta({ title: 'Seller Earnings' });
 type LedgerEntry = {
   id: string;
   order_id: string;

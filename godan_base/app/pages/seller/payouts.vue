@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'default' });
-useSeoMeta({ title: 'Seller Payouts | goDan' });
+useSeoMeta({ title: 'Seller Payouts' });
 type LedgerRow = { seller_net_amount:number; currency:string; status:'pending'|'available'|'paid' };
 type RequestRow = { id:string; amount:number; currency:string; payout_method:string; destination_summary:string; status:string; seller_note:string|null; admin_note:string|null; payment_reference:string|null; requested_at:string; updated_at:string; processed_at:string|null };
 const supabase=useNuxtApp().$supabase as any;

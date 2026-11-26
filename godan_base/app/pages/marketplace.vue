@@ -42,14 +42,14 @@ async function load() {
   } finally { loading.value = false; }
 }
 onMounted(load);
-useSeoMeta({ title: 'Marketplace | goDan', description: 'Discover products from approved sellers on the goDan marketplace.' });
+useSeoMeta({ title: 'Marketplace', description: 'Discover products listed by approved sellers on SeifTronics.' });
 </script>
 <template>
   <main class="container py-8">
     <header class="mb-8 rounded-2xl bg-gray-50 p-6 md:p-10">
-      <p class="text-sm font-semibold uppercase tracking-wide text-primary">goDan Marketplace</p>
+      <p class="text-sm font-semibold uppercase tracking-wide text-primary">SeifTronics Marketplace</p>
       <h1 class="mt-2 text-3xl font-bold md:text-4xl">Discover something you love</h1>
-      <p class="mt-3 max-w-2xl text-gray-600">Shop products listed by sellers on goDan. New products are added as our seller community grows.</p>
+      <p class="mt-3 max-w-2xl text-gray-600">Shop products listed by sellers on SeifTronics. New products are added as our seller community grows.</p>
       <div class="mt-6 grid gap-3 md:grid-cols-[1fr_220px_180px]">
         <input v-model="search" type="search" placeholder="Search products…" aria-label="Search products" class="rounded-xl border bg-white px-4 py-3" />
         <select v-model="categoryFilter" aria-label="Filter by category" class="rounded-xl border bg-white px-4 py-3"><option value="">All categories</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option></select>

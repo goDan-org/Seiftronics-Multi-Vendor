@@ -22,7 +22,7 @@ const getCheckoutKey = () => {
   return checkoutIdempotencyKey.value;
 }; const selectedMethod = ref('standard'); const quote = ref<{rateId:string;fee:number;estimatedDays:string;method:string}|null>(null); const quoting = ref(false);
 onMounted(initialize);
-useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Enter delivery details and pay securely.' });
+useSeoMeta({ title: 'Marketplace Checkout', description: 'Enter delivery details and pay securely.' });
 const calculateShipping = async () => {
   if (!county.value.trim() || !city.value.trim()) { quote.value=null; errorMessage.value='Enter county and town to calculate delivery.'; return; }
   quoting.value=true; errorMessage.value='';

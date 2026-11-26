@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'default' });
-useSeoMeta({ title: 'Become a Seller | goDan' });
+useSeoMeta({ title: 'Become a Seller' });
 
 type SellerApplication = {
   id: string;
@@ -89,15 +89,15 @@ onMounted(loadApplication);
 <template>
   <section class="container max-w-3xl py-10">
     <div class="mb-8">
-      <p class="text-sm font-semibold uppercase tracking-wider text-primary">goDan Marketplace</p>
-      <h1 class="mt-2 text-3xl font-bold">Sell on goDan</h1>
+      <p class="text-sm font-semibold uppercase tracking-wider text-primary">SeifTronics Marketplace</p>
+      <h1 class="mt-2 text-3xl font-bold">Sell on SeifTronics</h1>
       <p class="mt-3 max-w-2xl text-gray-600">Apply to become a seller. Once approved, we'll enable your seller account so you can take the next steps to list your products.</p>
     </div>
 
     <div v-if="loading" class="rounded-xl border p-6 text-gray-500">Loading your application status…</div>
     <div v-else-if="!viewer" class="rounded-xl border bg-gray-50 p-6">
       <h2 class="font-semibold text-lg">Sign in to apply</h2>
-      <p class="mt-2 text-sm text-gray-600">You need a goDan account before submitting a seller application.</p>
+      <p class="mt-2 text-sm text-gray-600">You need a SeifTronics account before submitting a seller application.</p>
       <NuxtLink to="/my-account" class="mt-4 inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-white">Sign in or create account</NuxtLink>
     </div>
     <template v-else>
