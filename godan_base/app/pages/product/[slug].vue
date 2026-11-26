@@ -188,6 +188,10 @@ const productSeoBaseUrl = (() => {
   const configured = String(useRuntimeConfig().public.SITE_URL || 'https://seiftronics.co.ke');
   return configured.endsWith('/') ? configured.slice(0, -1) : configured;
 })();
+const productSeoBaseUrl = (() => {
+  const configured = String(useRuntimeConfig().public.SITE_URL || 'https://seiftronics.co.ke');
+  return configured.endsWith('/') ? configured.slice(0, -1) : configured;
+})();
 const productSeoDescription = computed(() => {
   const raw = String(product.value?.description || 'Shop electronics at SeifTronics for home and business buyers in North Eastern Kenya.').replace(/<[^>]*>/g, ' ').trim();
   return raw.slice(0, 155);
