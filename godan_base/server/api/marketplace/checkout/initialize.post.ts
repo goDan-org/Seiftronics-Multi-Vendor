@@ -58,8 +58,9 @@ export default defineEventHandler(async (event) => {
   const reference = `godan_${order.order_id.replace(/-/g, '')}_${Date.now()}`;
   const amountMinor = Math.round(Number(order.total) * 100);
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-    await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
-    throw createError({ statusCode: 409, statusMessage: 'Order total is invalid. Please contact support.' });
+    const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
+    if (releaseError) console.error('[marketplace checkout] Stock release failed for invalid total', { orderId: order.order_id, releaseError });
+    throw createError({ statusCode: 409, statusMessage: 'Order total is invalid. Please contact support with order ID ' + order.order_id });
   }
   const { error: paymentInsertError } = await supabase.from('payments').insert({
     order_id: order.order_id,
@@ -71,8 +72,12 @@ export default defineEventHandler(async (event) => {
     metadata: { initialized_by: user.id, shipping_rate_id: body.shippingRateId, shipping_method: body.shippingMethod },
   });
   if (paymentInsertError) {
-    await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
-    throw createError({ statusCode: 500, statusMessage: 'Could not record payment. Please try again.' });
+    const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
+    if (releaseError) {
+      console.error('[marketplace checkout] Stock release failed after payment record error', { orderId: order.order_id, releaseError });
+      throw createError({ statusCode: 500, statusMessage: 'Payment record failed and stock release needs recovery. Contact support with order ID ' + order.order_id });
+    }
+    throw createError({ statusCode: 500, statusMessage: 'Could not record payment. Your stock reservation was released; you may retry.' });
   }
 
   const configuredSiteUrl = String(config.public.SITE_URL || '');
