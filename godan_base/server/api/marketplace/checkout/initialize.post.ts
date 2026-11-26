@@ -1,8 +1,9 @@
-import { createCommerceSupabase, paystackRequest, PaystackProviderError, requireCommerceUser } from '../../../utils/commerce';
+import { cleanCommerceText, createCommerceSupabase, paystackRequest, PaystackProviderError, requireCommerceUser } from '../../../utils/commerce';
 
 type CheckoutLine = { productId: string; quantity: number };
-type Address = { fullName: string; phone: string; address: string; city: string; county?: string; notes?: string };
+type Address = { fullName?: string; phone?: string; address?: string; city?: string; county?: string; notes?: string };
 type PaystackInit = { authorization_url?: string; access_code?: string; reference?: string };
+const deliveryMethods = ['standard', 'express', 'same_day', 'pickup', 'special'];
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
@@ -10,29 +11,42 @@ export default defineEventHandler(async (event) => {
   const user = await requireCommerceUser(event, supabase);
   if (!user.email) throw createError({ statusCode: 422, statusMessage: 'Your account needs an email address to pay.' });
 
-  const body = await readBody<{ items: CheckoutLine[]; shippingAddress: Address; customerNote?: string; shippingRateId?: string }>(event);
+  const body = await readBody<{ items: CheckoutLine[]; shippingAddress: Address; customerNote?: string; shippingRateId?: string; shippingMethod?: string }>(event);
   if (!Array.isArray(body?.items) || !body.items.length || body.items.length > 50) {
     throw createError({ statusCode: 400, statusMessage: 'Your cart is empty or too large.' });
   }
-  const address = body.shippingAddress;
-  if (!address || !address.fullName?.trim() || !address.phone?.trim() || !address.address?.trim() || !address.city?.trim()) {
-    throw createError({ statusCode: 400, statusMessage: 'Enter your name, phone, street address and city.' });
+  const rawAddress = body?.shippingAddress || {};
+  const address: Address = {
+    fullName: cleanCommerceText(rawAddress.fullName), phone: cleanCommerceText(rawAddress.phone),
+    address: cleanCommerceText(rawAddress.address), city: cleanCommerceText(rawAddress.city),
+    county: cleanCommerceText(rawAddress.county), notes: cleanCommerceText(rawAddress.notes),
+  };
+  if (!address.fullName || !address.phone || !address.address || !address.city || !address.county) {
+    throw createError({ statusCode: 400, statusMessage: 'Enter your name, phone, street address, town and county.' });
+  }
+  if (body?.customerNote !== undefined && typeof body.customerNote !== 'string') {
+    throw createError({ statusCode: 400, statusMessage: 'Order note must be text.' });
   }
   for (const item of body.items) {
     if (!item || typeof item.productId !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
       throw createError({ statusCode: 400, statusMessage: 'Your cart contains an invalid item or quantity.' });
     }
   }
-  if (!body.shippingRateId || !/^[0-9a-f-]{36}$/i.test(body.shippingRateId)) {
-    throw createError({ statusCode: 400, statusMessage: 'Calculate delivery before proceeding to payment.' });
+  if (!body.shippingRateId || !/^[0-9a-f-]{36}$/i.test(body.shippingRateId) || !deliveryMethods.includes(String(body.shippingMethod))) {
+    throw createError({ statusCode: 400, statusMessage: 'Calculate delivery and select a valid method before proceeding to payment.' });
   }
+  const { data: shippingRate, error: rateError } = await supabase.from('shipping_rates')
+    .select('id,county,town,delivery_method,fee,estimated_days')
+    .eq('id', body.shippingRateId).eq('active', true).eq('delivery_method', body.shippingMethod)
+    .ilike('county', address.county).ilike('town', address.city).maybeSingle();
+  if (rateError || !shippingRate) throw createError({ statusCode: 409, statusMessage: 'Delivery rate changed. Recalculate shipping before paying.' });
 
   const orderResult = await supabase.rpc('create_marketplace_order_with_shipping', {
     p_user_id: user.id,
     p_items: body.items,
     p_shipping_address: address,
     p_billing_address: address,
-    p_customer_note: body.customerNote?.slice(0, 1000) || null,
+    p_customer_note: cleanCommerceText(body.customerNote).slice(0, 1000) || null,
     p_shipping_rate_id: body.shippingRateId,
   });
   if (orderResult.error || !orderResult.data?.[0]) {
@@ -54,7 +68,7 @@ export default defineEventHandler(async (event) => {
     status: 'pending',
     amount: order.total,
     currency: order.currency,
-    metadata: { initialized_by: user.id, shipping_rate_id: body.shippingRateId },
+    metadata: { initialized_by: user.id, shipping_rate_id: body.shippingRateId, shipping_method: body.shippingMethod },
   });
   if (paymentInsertError) {
     await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
