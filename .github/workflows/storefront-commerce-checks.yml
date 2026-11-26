@@ -1,0 +1,32 @@
+name: goDan Storefront and Commerce Checks
+
+on:
+  push:
+    branches:
+      - main
+      - feat/unified-commerce-engine
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  storefront-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: godan_base
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: godan_base/package-lock.json
+      - name: Install storefront dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Build Cloudflare Pages storefront
+        run: npm run build:cloudflare
