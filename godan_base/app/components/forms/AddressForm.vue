@@ -7,6 +7,7 @@ const props = defineProps({
   modelValue: { type: Object as PropType<Address>, required: true },
   showAddressFields: { type: Boolean, default: true },
   addressType: { type: String as PropType<'billing' | 'shipping'>, default: 'shipping' },
+  requireDeliveryDetails: { type: Boolean, default: false },
 });
 
 const address = toRef(props, 'modelValue');
@@ -86,7 +87,7 @@ const autocomplete = (token: string) => `section-${props.addressType} ${props.ad
         </div>
 
         <div class="w-full">
-          <label :for="fieldId('state')">{{ $t('billing.state') }} ({{ $t('general.optional') }})</label>
+          <label :for="fieldId('state')">{{ $t('billing.state') }}{{ requireDeliveryDetails ? '' : ' (' + $t('general.optional') + ')' }}</label>
           <StateSelect
             :id="fieldId('state')"
             v-model="address.state"
@@ -94,6 +95,7 @@ const autocomplete = (token: string) => `section-${props.addressType} ${props.ad
             :default-value="address.state"
             :country-code="address.country"
             :autocomplete="autocomplete('address-level1')"
+            :required="requireDeliveryDetails"
             @change="updateShippingLocation" />
         </div>
 
@@ -105,6 +107,7 @@ const autocomplete = (token: string) => `section-${props.addressType} ${props.ad
             :name="fieldId('country')"
             :default-value="address.country"
             :autocomplete="autocomplete('country')"
+            :required="requireDeliveryDetails"
             @change="updateShippingLocation" />
         </div>
 
@@ -123,13 +126,14 @@ const autocomplete = (token: string) => `section-${props.addressType} ${props.ad
         </div>
 
         <div class="w-full col-span-full">
-          <label :for="fieldId('phone')">{{ $t('billing.phone') }} ({{ $t('general.optional') }})</label>
+          <label :for="fieldId('phone')">{{ $t('billing.phone') }}{{ requireDeliveryDetails ? '' : ' (' + $t('general.optional') + ')' }}</label>
           <input
             :id="fieldId('phone')"
             v-model="address.phone"
             :name="fieldId('phone')"
             placeholder="+1 234 567 8901"
-            :autocomplete="autocomplete('tel')"
+             :autocomplete="autocomplete('tel')"
+            :required="requireDeliveryDetails"
             type="tel"
             inputmode="tel" />
         </div>

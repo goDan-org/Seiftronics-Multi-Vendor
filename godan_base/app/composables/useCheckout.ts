@@ -4,7 +4,6 @@ export function useCheckout() {
   const { customer, viewer } = useAuth();
   const { cart, refreshCart, isUpdatingCart } = useCart();
   const supabase = useSupabase();
-  const runtimeConfig = useRuntimeConfig();
   const orderInput = useState<{
     customerNote: string;
     paymentMethod: string | PaymentGateway;
@@ -16,6 +15,42 @@ export function useCheckout() {
   }));
   const isProcessingOrder = useState<boolean>('isProcessingOrder', () => false);
   const checkoutError = ref<string | null>(null);
+  const checkoutIdempotencyKey = useState<string>('classicCheckoutIdempotencyKey', () => '');
+  const checkoutIdempotencyStorageKey = 'godan.classic.checkout.idempotency';
+  const clientCheckoutFingerprint = () => {
+    const raw = JSON.stringify({
+      items: cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`).sort() ?? [],
+      billing: customer.value?.billing ?? {}, shipping: customer.value?.shipping ?? {},
+      shipToDifferentAddress: orderInput.value.shipToDifferentAddress, note: orderInput.value.customerNote,
+    });
+    let hash = 2166136261;
+    for (let index = 0; index < raw.length; index += 1) hash = Math.imul(hash ^ raw.charCodeAt(index), 16777619);
+    return (hash >>> 0).toString(36);
+  };
+  const resetCheckoutIdempotencyKey = () => {
+    checkoutIdempotencyKey.value = '';
+    if (import.meta.client) { try { sessionStorage.removeItem(checkoutIdempotencyStorageKey); } catch { /* storage may be unavailable */ } }
+  };
+  const getCheckoutIdempotencyKey = () => {
+    if (checkoutIdempotencyKey.value) return checkoutIdempotencyKey.value;
+    if (import.meta.client) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(checkoutIdempotencyStorageKey) || 'null') as { key?: string; fingerprint?: string } | null;
+        if (saved?.fingerprint === clientCheckoutFingerprint() && typeof saved.key === 'string' && /^[0-9a-f-]{36}$/i.test(saved.key)) {
+          checkoutIdempotencyKey.value = saved.key;
+          return saved.key;
+        }
+      } catch { /* ignore corrupt session storage */ }
+    }
+    checkoutIdempotencyKey.value = crypto.randomUUID();
+    if (import.meta.client) { try { sessionStorage.setItem(checkoutIdempotencyStorageKey, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() })); } catch { /* in-memory key still protects retries within this page */ } }
+    return checkoutIdempotencyKey.value;
+  };
+  watch(() => {
+    const address = orderInput.value.shipToDifferentAddress ? customer.value.shipping : customer.value.billing;
+    const items = cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`).join('|') ?? '';
+    return [items, address?.state, address?.city, address?.address1, address?.address2, address?.phone, address?.country, orderInput.value.customerNote];
+  }, () => { if (checkoutIdempotencyKey.value) resetCheckoutIdempotencyKey(); });
 
   const resolvePaymentMethodId = (paymentMethod: unknown): string => {
     if (typeof paymentMethod === 'string') return paymentMethod;
@@ -54,9 +89,6 @@ export function useCheckout() {
         console.warn('[checkout] Proactive session refresh unavailable; will try the current session', refreshError);
       }
 
-      const apiBase = runtimeConfig.public.apiBase?.replace(/\/$/, '');
-      if (!apiBase) throw new Error('Payment API is not configured. Set NUXT_PUBLIC_API_BASE before checking out.');
-
       const items = cart.value.contents.nodes.map((item) => ({
         productId: String(item?.product?.node?.id ?? ''),
         quantity: Number(item?.quantity ?? 0),
@@ -69,13 +101,13 @@ export function useCheckout() {
         customerNote: orderInput.value.customerNote,
       };
       const initializePayment = (accessToken: string) =>
-        $fetch<{ orderId: string; authorizationUrl: string }>(`${apiBase}/api/payments/paystack/initialize`, {
+        $fetch<{ orderId: string; authorizationUrl?: string; paid?: boolean }>('/api/checkout/initialize', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: { Authorization: `Bearer ${accessToken}`, 'Idempotency-Key': getCheckoutIdempotencyKey() },
           body: checkoutPayload,
         });
 
-      let response: { orderId: string; authorizationUrl: string };
+      let response: { orderId: string; authorizationUrl?: string; paid?: boolean };
       try {
         response = await initializePayment(checkoutAccessToken);
       } catch (initialError: unknown) {
@@ -91,7 +123,12 @@ export function useCheckout() {
         response = await initializePayment(refreshed.session.access_token);
       }
 
-      if (!response.authorizationUrl || !response.orderId) throw new Error('Payment provider returned an incomplete checkout response.');
+      if (!response.orderId) throw new Error('Payment provider returned an incomplete checkout response.');
+      if (response.paid) {
+        window.location.assign(`/checkout/order-received/${response.orderId}`);
+        return;
+      }
+      if (!response.authorizationUrl) throw new Error('Payment provider returned an incomplete checkout response.');
       window.location.assign(response.authorizationUrl);
     } catch (error) {
       console.error('[checkout] Could not start payment:', error);

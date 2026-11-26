@@ -82,9 +82,9 @@ async function signOut() { await sb?.auth.signOut(); await navigateTo('/login') 
     <main class="admin-main">
       <header class="admin-topbar">
         <div class="breadcrumb">Workspace / <b>Overview</b></div>
-        <div class="topbar-right"><a class="top-action" :href="config.public.storefrontUrl" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase() || 'AD'}}</div><div><div class="user-name">{{userEmail}}</div><div class="user-role">Administrator</div></div></div></div>
+        <div class="topbar-right"><a class="top-action" :href="String(config.public.storefrontUrl || 'https://godan.co.ke')" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase() || 'AD'}}</div><div><div class="user-name">{{userEmail}}</div><div class="user-role">Administrator</div></div></div></div>
       </header>
-      <div class="page-heading"><div><h1>Good day, administrator</h1><p>Here's your marketplace overview. Manage your store from one workspace.</p></div><div class="heading-actions"><a class="btn-secondary" :href="config.public.storefrontUrl" target="_blank" rel="noopener">View storefront ↗</a></div></div>
+      <div class="page-heading"><div><h1>Good day, administrator</h1><p>Here's your marketplace overview. Manage your store from one workspace.</p></div><div class="heading-actions"><a class="btn-secondary" :href="String(config.public.storefrontUrl || 'https://godan.co.ke')" target="_blank" rel="noopener">View storefront ↗</a></div></div>
       <div v-if="error" class="login-error">{{error}}</div>
       <section class="kpi-grid">
         <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Products in catalog</span><span class="kpi-icon">▦</span></div><div class="kpi-value">{{stats.products.toLocaleString()}}</div><div class="kpi-note">Catalog listings currently visible to backend</div></article>

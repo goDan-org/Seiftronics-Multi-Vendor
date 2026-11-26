@@ -1,5 +1,8 @@
 name: goDan Admin build checks
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:

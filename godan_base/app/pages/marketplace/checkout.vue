@@ -3,7 +3,24 @@ const { items, subtotal, initialize } = useMarketplaceCart();
 const supabase = useSupabase();
 const formatPrice = (price: number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(price);
 const fullName = ref(''); const phone = ref(''); const address = ref(''); const city = ref(''); const county = ref(''); const note = ref('');
-const submitting = ref(false); const errorMessage = ref(''); const selectedMethod = ref('standard'); const quote = ref<{rateId:string;fee:number;estimatedDays:string;method:string}|null>(null); const quoting = ref(false);
+const submitting = ref(false); const errorMessage = ref(''); const checkoutIdempotencyKey = ref('');
+const checkoutKeyStorage = 'godan.marketplace.checkout.idempotency';
+const clientCheckoutFingerprint = () => {
+  const raw = JSON.stringify({ items: items.value.map(item => `${item.productId}:${item.quantity}`).sort(), fullName: fullName.value, phone: phone.value, address: address.value, city: city.value, county: county.value, method: selectedMethod.value, note: note.value });
+  let hash = 2166136261;
+  for (let index = 0; index < raw.length; index += 1) hash = Math.imul(hash ^ raw.charCodeAt(index), 16777619);
+  return (hash >>> 0).toString(36);
+};
+const resetCheckoutKey = () => { checkoutIdempotencyKey.value=''; if (import.meta.client) { try { sessionStorage.removeItem(checkoutKeyStorage); } catch { /* storage may be unavailable */ } } };
+const getCheckoutKey = () => {
+  if (checkoutIdempotencyKey.value) return checkoutIdempotencyKey.value;
+  if (import.meta.client) {
+    try { const saved = JSON.parse(sessionStorage.getItem(checkoutKeyStorage) || 'null') as { key?: string; fingerprint?: string } | null; if (saved?.fingerprint === clientCheckoutFingerprint() && typeof saved.key === 'string' && /^[0-9a-f-]{36}$/i.test(saved.key)) { checkoutIdempotencyKey.value=saved.key; return saved.key; } } catch { /* ignore invalid storage */ }
+  }
+  checkoutIdempotencyKey.value=crypto.randomUUID();
+  if (import.meta.client) { try { sessionStorage.setItem(checkoutKeyStorage, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() })); } catch { /* in-memory key still protects retries within this page */ } }
+  return checkoutIdempotencyKey.value;
+}; const selectedMethod = ref('standard'); const quote = ref<{rateId:string;fee:number;estimatedDays:string;method:string}|null>(null); const quoting = ref(false);
 onMounted(initialize);
 useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Enter delivery details and pay securely.' });
 const calculateShipping = async () => {
@@ -13,7 +30,7 @@ const calculateShipping = async () => {
   catch(err:unknown){ quote.value=null; errorMessage.value=err instanceof Error?err.message:'Shipping quote unavailable for this location.'; }
   finally { quoting.value=false; }
 };
-watch([county,city,selectedMethod],()=>{quote.value=null;});
+watch([county,city,selectedMethod,fullName,phone,address,note,() => items.value.map(item => `${item.productId}:${item.quantity}`).join('|')],()=>{quote.value=null;if(checkoutIdempotencyKey.value)resetCheckoutKey();});
 const pay = async () => {
   errorMessage.value = '';
   if (submitting.value) return;
@@ -21,15 +38,37 @@ const pay = async () => {
   if (!items.value.length) { errorMessage.value = 'Your cart is empty.'; return; }
   if (!quote.value || quote.value.method!==selectedMethod.value) { await calculateShipping(); if (!quote.value) return; }
   submitting.value = true;
+  const checkoutKey = getCheckoutKey();
   try {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !sessionData.session?.access_token) { await navigateTo('/my-account'); return; }
-    const response = await $fetch<{ authorizationUrl: string }>('/api/marketplace/checkout/initialize', {
-      method: 'POST', headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
-      body: { items: items.value.map(({ productId, quantity }) => ({ productId, quantity })), shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() }, shippingRateId: quote.value?.rateId, customerNote: note.value.trim() },
+    let accessToken = sessionData.session.access_token;
+    try {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed.session?.access_token) accessToken = refreshed.session.access_token;
+    } catch { /* current token may still be valid */ }
+    const initializePayment = (token: string) => $fetch<{ authorizationUrl?: string; orderId: string; paid?: boolean }>('/api/marketplace/checkout/initialize', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': checkoutKey },
+      body: { items: items.value.map(({ productId, quantity }) => ({ productId, quantity })), shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() }, shippingRateId: quote.value?.rateId, shippingMethod: selectedMethod.value, customerNote: note.value.trim() },
     });
+    let response: { authorizationUrl?: string; orderId: string; paid?: boolean };
+    try { response = await initializePayment(accessToken); }
+    catch (initialError: unknown) {
+      const statusCode = (initialError as { statusCode?: number; status?: number }).statusCode ?? (initialError as { status?: number }).status;
+      if (statusCode !== 401) throw initialError;
+      const { data: retrySession, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError || !retrySession.session?.access_token) throw new Error('Your session expired. Sign in again before paying.');
+      response = await initializePayment(retrySession.session.access_token);
+    }
+    if (response.paid) { window.location.assign(`/order-summary/${response.orderId}`); return; }
+    if (!response.authorizationUrl) throw new Error('Payment provider returned an incomplete checkout response.');
     window.location.assign(response.authorizationUrl);
-  } catch (error: unknown) { errorMessage.value = error instanceof Error ? error.message : 'Checkout could not be started. Please try again.'; }
+  } catch (error: unknown) {
+    const apiError = error as { data?: { statusMessage?: string }; statusMessage?: string; message?: string };
+    const message = apiError.data?.statusMessage || apiError.statusMessage || apiError.message || 'Checkout could not be started. Please try again.';
+    if (message.includes('Paystack rejected checkout') || message.includes('previous payment failed') || message.includes('already used for different cart')) resetCheckoutKey();
+    errorMessage.value = message;
+  }
   finally { submitting.value = false; }
 };
 </script>

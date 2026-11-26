@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { PaymentGateway } from '#types/gql';
+import { useDebounceFn } from '@vueuse/core';
 
 const route = useRoute();
 
 const { t } = useI18n();
 const { query } = route;
-const { cart, paymentGateways, isBillingAddressEnabled, isUpdatingCart } = useCart();
+const { cart, paymentGateways, isUpdatingCart } = useCart();
 const { customer, viewer, navigateToLogin } = useAuth();
 const { orderInput, isProcessingOrder, processCheckout, checkoutError, resolvePaymentMethodId } = useCheckout();
 const { setActiveGateway, isActiveGatewayReady, processActiveGatewayPayment, getActiveGatewayDisabledMessage, resetActiveGateway } = usePaymentGateways();
@@ -103,6 +104,60 @@ const shouldShowShippingFlow = computed<boolean>(() => {
   if (hasAvailableShippingMethods.value) return true;
   return (cart.value.chosenShippingMethods?.length ?? 0) > 0;
 });
+type CheckoutShippingQuote = { rateId: string; fee: number; estimatedDays: string; method: string; county: string; town: string };
+const shippingQuote = ref<CheckoutShippingQuote | null>(null);
+const shippingQuoteLoading = ref(false);
+const shippingQuoteError = ref('');
+let shippingQuoteRequest = 0;
+const selectedDeliveryAddress = computed(() => shipToDifferentAddress.value ? customer.value?.shipping : customer.value?.billing);
+
+const calculateCheckoutShipping = async (): Promise<void> => {
+  const address = selectedDeliveryAddress.value;
+  const county = String(address?.state ?? '').trim();
+  const town = String(address?.city ?? '').trim();
+  const country = String(address?.country ?? '').trim();
+  const requestId = ++shippingQuoteRequest;
+  shippingQuoteError.value = '';
+  shippingQuote.value = null;
+  shippingQuoteLoading.value = false;
+  if (!county || !town || !country) {
+    shippingQuoteError.value = 'Enter your county, town and country to calculate delivery.';
+    return;
+  }
+  if (country !== 'KE') {
+    shippingQuoteError.value = 'Delivery is currently available in Kenya only.';
+    return;
+  }
+  shippingQuoteLoading.value = true;
+  try {
+    const result = await $fetch<CheckoutShippingQuote>('/api/shipping/quote', {
+      method: 'POST',
+      body: { county, town, method: 'standard' },
+    });
+    if (requestId === shippingQuoteRequest) shippingQuote.value = result;
+  } catch (error: unknown) {
+    if (requestId === shippingQuoteRequest) {
+      shippingQuoteError.value = error instanceof Error ? error.message : 'Delivery quote unavailable for this location.';
+    }
+  } finally {
+    if (requestId === shippingQuoteRequest) shippingQuoteLoading.value = false;
+  }
+};
+const debouncedShippingQuote = useDebounceFn(calculateCheckoutShipping, 500);
+watch(
+  () => [shipToDifferentAddress.value, selectedDeliveryAddress.value?.state, selectedDeliveryAddress.value?.city, selectedDeliveryAddress.value?.country],
+  () => {
+    shippingQuoteRequest += 1;
+    shippingQuoteLoading.value = false;
+    shippingQuote.value = null;
+    shippingQuoteError.value = '';
+    if (selectedDeliveryAddress.value?.state && selectedDeliveryAddress.value?.city && selectedDeliveryAddress.value?.country) {
+      void debouncedShippingQuote();
+    }
+  },
+  { immediate: true },
+);
+
 
 watchEffect(() => {
   if (viewer.value && customer.value?.billing && !customer.value.billing.email && viewerEmail.value) {
@@ -129,6 +184,10 @@ const payNow = async () => {
   isSubmitting.value = true;
   checkoutError.value = null;
   try {
+    if (requiresShipping.value) {
+      await calculateCheckoutShipping();
+      if (!shippingQuote.value) throw new Error(shippingQuoteError.value || 'A valid delivery quote is required before payment.');
+    }
     await setActiveGateway(orderInput.value.paymentMethod);
     resetActiveGateway();
     if (!isActiveGatewayReady.value) {
@@ -199,7 +258,7 @@ useSeoMeta({
             </div>
 
             <div class="mt-4">
-              <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="isBillingAddressEnabled" />
+              <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="true" require-delivery-details />
             </div>
 
             <div v-if="shouldShowShippingFlow" class="flex items-center gap-3 mt-6">
@@ -221,7 +280,7 @@ useSeoMeta({
                 <span>{{ $t('general.shippingAddress') }}</span>
               </h3>
             </div>
-            <AddressForm v-if="customer?.shipping" v-model="customer.shipping" address-type="shipping" />
+            <AddressForm v-if="customer?.shipping" v-model="customer.shipping" address-type="shipping" require-delivery-details />
           </div>
           <!-- Shipping methods -->
           <div v-if="shouldShowShippingFlow && hasAvailableShippingMethods && cart?.chosenShippingMethods?.[0]" class="checkout-section">
@@ -262,7 +321,10 @@ useSeoMeta({
           <HookOutlet name="checkout.review.after" :ctx="{ checkout: orderInput }" as="div" />
         </div>
 
-        <OrderSummary>
+        <OrderSummary :shipping-fee="shippingQuote?.fee" :shipping-quote-ready="!requiresShipping || !!shippingQuote">
+          <p v-if="shippingQuoteLoading" class="mt-2 text-sm text-gray-500">Calculating delivery fee…</p>
+          <p v-else-if="shippingQuote" class="mt-2 text-sm text-gray-600">Standard delivery: {{ shippingQuote.estimatedDays }}</p>
+          <p v-if="shippingQuoteError" role="status" class="mt-2 text-sm text-amber-700">{{ shippingQuoteError }}</p>
           <p v-if="checkoutError" role="alert" class="text-red-500 text-sm mt-2">{{ checkoutError }}</p>
           <Button :loading="isSubmitting || isProcessingOrder" :disabled="isCheckoutDisabled" size="lg" type="submit" class="mt-4 w-full">
             {{ buttonText }}

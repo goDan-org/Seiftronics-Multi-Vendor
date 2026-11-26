@@ -9,6 +9,7 @@ const loading = ref(true);
 const product = ref<MarketProduct|null>(null);
 const images = ref<ProductImage[]>([]);
 const activeImage = ref(0);
+const activeProductImage = computed(() => images.value[activeImage.value] ?? null);
 const error = ref('');
 const formatPrice = (price:number) => new Intl.NumberFormat('en-KE', {style:'currency',currency:'KES'}).format(Number(price||0));
 async function load() {
@@ -35,7 +36,7 @@ useSeoMeta({ title: computed(() => product.value ? product.value.name + ' | goDa
     <div v-else-if="product" class="grid gap-8 md:grid-cols-2">
       <section>
         <div class="aspect-square overflow-hidden rounded-2xl bg-gray-100">
-          <img v-if="images[activeImage]" :src="images[activeImage].url" :alt="images[activeImage].alt_text || product.name" class="h-full w-full object-contain" />
+          <img v-if="activeProductImage" :src="activeProductImage.url" :alt="activeProductImage.alt_text || product?.name || 'Marketplace product'" class="h-full w-full object-contain" />
           <div v-else class="flex h-full items-center justify-center text-gray-400">No product photo</div>
         </div>
         <div v-if="images.length>1" class="mt-3 grid grid-cols-5 gap-2">
