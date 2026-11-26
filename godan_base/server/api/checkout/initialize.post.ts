@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
     const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
     if (releaseError) {
       console.error('[classic checkout] Stock release failed after payment record error', { orderId: order.order_id, releaseError });
-      throw createError({ statusCode: 500, statusMessage: 'Payment record failed and stock release needs recovery. Contact support with order ID ' + order.order_id });
+      throw createError({ statusCode: 500, statusMessage: 'Payment record failed and stock release needs recovery. Contact support with order ID ' + order.order_id + ' and reference ' + reference });
     }
     throw createError({ statusCode: 500, statusMessage: 'Could not record payment. Your stock reservation was released; you may retry.' });
   }
@@ -101,9 +101,9 @@ export default defineEventHandler(async (event) => {
     console.error('[classic checkout] Paystack initialization failed', { reference, error });
     if (error instanceof PaystackProviderError && error.definitive) {
       const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
-      if (releaseError) throw createError({ statusCode: 500, statusMessage: 'Checkout was rejected and stock release needs retry. Contact support with your payment reference.' });
+      if (releaseError) throw createError({ statusCode: 500, statusMessage: 'Checkout was rejected and stock release needs retry. Contact support with reference: ${reference}' });
       const { error: updateError } = await supabase.from('payments').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('provider_reference', reference).eq('status', 'pending');
-      if (updateError) throw createError({ statusCode: 500, statusMessage: 'Checkout was rejected; payment status reconciliation is required.' });
+      if (updateError) throw createError({ statusCode: 500, statusMessage: 'Checkout was rejected; payment status reconciliation is required. Contact support with reference: ${reference}' });
       throw createError({ statusCode: 502, statusMessage: 'Paystack rejected checkout. Your reservation was released; you may retry.' });
     }
     throw createError({ statusCode: 502, statusMessage: `Payment initiation could not be confirmed. Do not retry immediately. Contact support with reference: ${reference}` });
