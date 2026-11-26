@@ -70,7 +70,9 @@ Never commit secret values. Never use live payment credentials in CI.
 - The production `shipping_rates` table currently has **zero active rates**. Checkout that requires
   a shipping rate will remain unavailable until actual business-approved rates are configured.
 - The current Supabase product catalog contains only one active product at the time of audit.
-- CI must verify storefront build/typecheck, not only admin build.
+- CI storefront typecheck/build and high-severity production dependency audit have passed on the latest tested source revision.
+- Checkout idempotency keys are not yet persisted/uniquely enforced across retries; implement before production.
+- Cloudflare edge rate limiting is not configured/verified. Add rules for checkout initialization endpoints before live rollout (do not rate-limit Paystack webhooks so aggressively that provider retries are blocked).
 - Secrets, webhook URL, test-mode transactions, and reconciliation need environment-level validation.
 
 This branch is a migration in progress, not a production-ready release. Do not merge or retire
