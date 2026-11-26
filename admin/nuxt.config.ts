@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   nitro: { preset: 'cloudflare-pages' },
   app: {
     head: {
-      title: 'goDan Admin',
+      title: 'SeifTronics Admin',
       meta: [{ name: 'robots', content: 'noindex, nofollow' }]
     }
   },
@@ -14,7 +14,7 @@ export default defineNuxtConfig({
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
       supabaseAnonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || '',
-      storefrontUrl: process.env.NUXT_PUBLIC_STOREFRONT_URL || 'https://godan.co.ke'
+      storefrontUrl: process.env.NUXT_PUBLIC_STOREFRONT_URL || 'https://seiftronics.co.ke'
     }
   }
 })
