@@ -81,8 +81,17 @@ export default defineEventHandler(async (event) => {
     // Network errors are ambiguous; preserve pending payment and reserved stock for reconciliation.
     console.error('[marketplace checkout] Initialization outcome is ambiguous', { reference, error });
     if (error instanceof PaystackProviderError && error.definitive) {
-      await supabase.from('payments').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('provider_reference', reference).eq('status', 'pending');
-      await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
+      const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
+      if (releaseError) {
+        console.error('[marketplace checkout] Release after provider rejection failed', { reference, releaseError });
+        throw createError({ statusCode: 500, statusMessage: 'Checkout failed and stock release needs retry. Please contact support with your payment reference.' });
+      }
+      const { error: paymentUpdateError } = await supabase.from('payments')
+        .update({ status: 'failed', updated_at: new Date().toISOString() }).eq('provider_reference', reference).eq('status', 'pending');
+      if (paymentUpdateError) {
+        console.error('[marketplace checkout] Payment status update after release failed', { reference, paymentUpdateError });
+        throw createError({ statusCode: 500, statusMessage: 'Checkout failed; payment status reconciliation is required. Contact support.' });
+      }
       throw createError({ statusCode: 502, statusMessage: 'Paystack rejected checkout. Your reservation was released; you may retry.' });
     }
     throw createError({ statusCode: 502, statusMessage: 'Payment initiation could not be confirmed. Do not retry immediately; contact support with your payment reference.' });
