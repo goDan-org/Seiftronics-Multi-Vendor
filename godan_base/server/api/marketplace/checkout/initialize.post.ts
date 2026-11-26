@@ -47,18 +47,18 @@ export default defineEventHandler(async (event) => {
   if (!body.shippingRateId || !/^[0-9a-f-]{36}$/i.test(body.shippingRateId) || !deliveryMethods.includes(String(body.shippingMethod))) {
     throw createError({ statusCode: 400, statusMessage: 'Calculate delivery and select a valid method before proceeding to payment.' });
   }
-  const { data: shippingRate, error: rateError } = await supabase.from('shipping_rates')
-    .select('id,county,town,delivery_method,fee,estimated_days')
-    .eq('id', body.shippingRateId).eq('active', true).eq('delivery_method', body.shippingMethod)
-    .ilike('county', address.county).ilike('town', address.city).maybeSingle();
-  if (rateError || !shippingRate) throw createError({ statusCode: 409, statusMessage: 'Delivery rate changed. Recalculate shipping before paying.' });
-
   const note = cleanCommerceText(body.customerNote).slice(0, 1000);
   const sortedItems = [...body.items].sort((a, b) => a.productId.localeCompare(b.productId));
   const fingerprint = checkoutFingerprint({ items: sortedItems, shippingAddress: address, shippingMethod: body.shippingMethod, note });
   const reference = checkoutPaymentReference(user.id, idempotencyKey);
   const resumed = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
   if (resumed) return resumed;
+
+  const { data: shippingRate, error: rateError } = await supabase.from('shipping_rates')
+    .select('id,county,town,delivery_method,fee,estimated_days')
+    .eq('id', body.shippingRateId).eq('active', true).eq('delivery_method', body.shippingMethod)
+    .ilike('county', address.county).ilike('town', address.city).maybeSingle();
+  if (rateError || !shippingRate) throw createError({ statusCode: 409, statusMessage: 'Delivery rate changed. Recalculate shipping before paying.' });
 
   const orderResult = await supabase.rpc('create_marketplace_order_with_shipping', {
     p_user_id: user.id,
