@@ -113,6 +113,6 @@ export default defineEventHandler(async (event) => {
       }
       throw createError({ statusCode: 502, statusMessage: 'Paystack rejected checkout. Your reservation was released; you may retry.' });
     }
-    throw createError({ statusCode: 502, statusMessage: 'Payment initiation could not be confirmed. Do not retry immediately. Contact support with reference: ${reference}' });
+    throw createError({ statusCode: 502, statusMessage: `Payment initiation could not be confirmed. Do not retry immediately. Contact support with reference: ${reference}` });
   }
 });
