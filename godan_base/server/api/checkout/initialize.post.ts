@@ -1,4 +1,14 @@
-import { createCommerceSupabase, paystackRequest, PaystackProviderError, requireCommerceUser } from '../../utils/commerce';
+import {
+  checkoutFingerprint,
+  checkoutPaymentReference,
+  cleanCommerceText,
+  createCommerceSupabase,
+  paystackRequest,
+  PaystackProviderError,
+  requireCheckoutIdempotencyKey,
+  requireCommerceUser,
+  resumeCheckout,
+} from '../../utils/commerce';
 
 type CheckoutLine = { productId: string; quantity: number };
 type CustomerAddress = {
@@ -24,6 +34,7 @@ export default defineEventHandler(async (event) => {
   if (!config.paystackSecretKey) throw createError({ statusCode: 503, statusMessage: 'Payments are not configured on the server.' });
   const user = await requireCommerceUser(event, supabase);
   if (!user.email) throw createError({ statusCode: 422, statusMessage: 'Your account needs an email address to pay.' });
+  const idempotencyKey = requireCheckoutIdempotencyKey(event);
 
   const body = await readBody<{ items: CheckoutLine[]; shippingAddress: CustomerAddress; billingAddress?: CustomerAddress; customerNote?: string }>(event);
   if (!Array.isArray(body?.items) || !body.items.length || body.items.length > 50) {
@@ -42,6 +53,8 @@ export default defineEventHandler(async (event) => {
   if (!['KE', 'KEN', 'Kenya'].includes(shipping.country)) {
     throw createError({ statusCode: 422, statusMessage: 'Select Kenya as your delivery country. Delivery is currently available in Kenya only.' });
   }
+  const billing = normalizedAddress(body.billingAddress || body.shippingAddress || {});
+  const note = text(body.customerNote).slice(0, 1000);
   const { data: rate, error: rateError } = await supabase.from('shipping_rates')
     .select('id,fee,estimated_days')
     .eq('active', true).eq('delivery_method', 'standard')
@@ -49,13 +62,18 @@ export default defineEventHandler(async (event) => {
   if (rateError) throw createError({ statusCode: 503, statusMessage: 'Could not validate delivery pricing. Try again.' });
   if (!rate) throw createError({ statusCode: 422, statusMessage: 'Delivery is not available for this county and town yet.' });
 
-  const billing = normalizedAddress(body.billingAddress || body.shippingAddress || {});
+  const sortedItems = [...body.items].sort((a, b) => a.productId.localeCompare(b.productId));
+  const fingerprint = checkoutFingerprint({ items: sortedItems, shipping, billing, shippingRateId: rate.id, note });
+  const reference = checkoutPaymentReference(user.id, idempotencyKey);
+  const resumed = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
+  if (resumed) return resumed;
+
   const orderResult = await supabase.rpc('create_marketplace_order_with_shipping', {
     p_user_id: user.id,
     p_items: body.items,
     p_shipping_address: shipping,
     p_billing_address: billing,
-    p_customer_note: text(body.customerNote).slice(0, 1000) || null,
+    p_customer_note: note || null,
     p_shipping_rate_id: rate.id,
   });
   if (orderResult.error || !orderResult.data?.[0]) {
@@ -64,16 +82,16 @@ export default defineEventHandler(async (event) => {
   }
 
   const order = orderResult.data[0];
-  const reference = `godan_${order.order_id.replace(/-/g, '')}_${Date.now()}`;
   const amountMinor = Math.round(Number(order.total) * 100);
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-    await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
-    throw createError({ statusCode: 409, statusMessage: 'Order total is invalid. Please contact support.' });
+    const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
+    if (releaseError) console.error('[classic checkout] Stock release failed for invalid total', { orderId: order.order_id, releaseError });
+    throw createError({ statusCode: 409, statusMessage: 'Order total is invalid. Contact support with order ID ' + order.order_id });
   }
   const { error: paymentInsertError } = await supabase.from('payments').insert({
     order_id: order.order_id, provider: 'paystack', provider_reference: reference, status: 'pending',
     amount: order.total, currency: order.currency,
-    metadata: { initialized_by: user.id, shipping_rate_id: rate.id, checkout_type: 'classic' },
+    metadata: { initialized_by: user.id, shipping_rate_id: rate.id, checkout_type: 'classic', idempotency_key: idempotencyKey, checkout_fingerprint: fingerprint },
   });
   if (paymentInsertError) {
     const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
@@ -81,6 +99,8 @@ export default defineEventHandler(async (event) => {
       console.error('[classic checkout] Stock release failed after payment record error', { orderId: order.order_id, releaseError });
       throw createError({ statusCode: 500, statusMessage: 'Payment record failed and stock release needs recovery. Contact support with order ID ' + order.order_id + ' and reference ' + reference });
     }
+    const racedPayment = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
+    if (racedPayment) return racedPayment;
     throw createError({ statusCode: 500, statusMessage: 'Could not record payment. Your stock reservation was released; you may retry.' });
   }
 
@@ -96,7 +116,13 @@ export default defineEventHandler(async (event) => {
       }),
     });
     if (!paystack.data.authorization_url) throw new PaystackProviderError('Paystack returned an incomplete checkout response.', false);
-    return { orderId: order.order_id, reference, authorizationUrl: paystack.data.authorization_url };
+    const authorizationUrl = paystack.data.authorization_url;
+    const { error: metadataError } = await supabase.from('payments').update({
+      metadata: { initialized_by: user.id, shipping_rate_id: rate.id, checkout_type: 'classic', idempotency_key: idempotencyKey, checkout_fingerprint: fingerprint, authorization_url: authorizationUrl },
+      updated_at: new Date().toISOString(),
+    }).eq('provider_reference', reference).eq('status', 'pending');
+    if (metadataError) console.error('[classic checkout] Could not persist authorization URL for retry', { reference, metadataError });
+    return { orderId: order.order_id, reference, authorizationUrl };
   } catch (error) {
     console.error('[classic checkout] Paystack initialization failed', { reference, error });
     if (error instanceof PaystackProviderError && error.definitive) {
