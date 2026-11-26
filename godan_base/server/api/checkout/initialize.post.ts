@@ -38,8 +38,8 @@ export default defineEventHandler(async (event) => {
   if (!shipping.fullName || !shipping.phone || !shipping.address || !shipping.city || !shipping.county) {
     throw createError({ statusCode: 422, statusMessage: 'Complete your delivery name, phone, street address, town and county/state.' });
   }
-  if (shipping.country && !['KE', 'KEN', 'Kenya'].includes(shipping.country)) {
-    throw createError({ statusCode: 422, statusMessage: 'Delivery is currently available in Kenya only.' });
+  if (!['KE', 'KEN', 'Kenya'].includes(shipping.country)) {
+    throw createError({ statusCode: 422, statusMessage: 'Select Kenya as your delivery country. Delivery is currently available in Kenya only.' });
   }
   const { data: rate, error: rateError } = await supabase.from('shipping_rates')
     .select('id,fee,estimated_days')
