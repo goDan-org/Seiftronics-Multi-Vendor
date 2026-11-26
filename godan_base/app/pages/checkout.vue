@@ -199,7 +199,7 @@ useSeoMeta({
             </div>
 
             <div class="mt-4">
-              <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="isBillingAddressEnabled" require-delivery-details />
+              <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="true" require-delivery-details />
             </div>
 
             <div v-if="shouldShowShippingFlow" class="flex items-center gap-3 mt-6">
