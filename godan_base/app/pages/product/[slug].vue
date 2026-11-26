@@ -199,7 +199,6 @@ useSeoMeta({
   ogTitle: productSeoTitle,
   ogDescription: productSeoDescription,
   ogImage: productSeoImage,
-  ogType: 'product',
   twitterCard: 'summary_large_image',
 });
 useHead({
