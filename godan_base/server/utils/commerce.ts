@@ -21,7 +21,7 @@ export function createCommerceSupabase(config: CommerceConfig): SupabaseClient {
 
 export async function requireCommerceUser(event: H3Event, supabase: SupabaseClient): Promise<User> {
   const authorization = getHeader(event, 'authorization') || '';
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+  const token = authorization.toLowerCase().startsWith('bearer ') ? authorization.slice(7).trim() : '';
   if (!token) throw createError({ statusCode: 401, statusMessage: 'Sign in to continue.' });
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) throw createError({ statusCode: 401, statusMessage: 'Your session is invalid. Sign in again.' });
@@ -40,12 +40,13 @@ export async function paystackRequest<T>(
   init?: RequestInit,
 ): Promise<PaystackResponse<T>> {
   if (!config.paystackSecretKey) throw createError({ statusCode: 503, statusMessage: 'Payments are not configured.' });
-  if (!path || path.startsWith('//') || /^https?:\\/\\//i.test(path)) {
+  if (!path || path.startsWith('//') || path.includes('://')) {
     throw createError({ statusCode: 500, statusMessage: 'Invalid payment provider request path.' });
   }
+  const safePath = path.startsWith('/') ? path.slice(1) : path;
   let response: Response;
   try {
-    response = await fetch(`https://api.paystack.co/${path.replace(/^\\//, '')}`, {
+    response = await fetch(`https://api.paystack.co/${safePath}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${config.paystackSecretKey}`,
