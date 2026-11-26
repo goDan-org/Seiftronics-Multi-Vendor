@@ -23,6 +23,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install storefront dependencies
         run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Type check
         run: npm run typecheck
       - name: Build Cloudflare Pages storefront
