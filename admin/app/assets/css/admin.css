@@ -49,3 +49,25 @@
 .unified-content .border-slate-700{border-color:#e9e5ef!important}
 .unified-content input.bg-slate-950,.unified-content select.bg-slate-950,.unified-content textarea.bg-slate-950{background:#fcfbfd!important;color:#353043!important}
 .unified-content table tbody tr.border-slate-800{border-color:#efedf3!important}
+
+
+/* Admin production UI: consistently neutralize legacy dark utilities inside shared shell. */
+.unified-content .bg-slate-950{background:#f7f7fb!important;color:#242033!important}
+.unified-content .bg-slate-900{background:#fff!important}
+.unified-content .bg-slate-800,.unified-content .bg-slate-700{background:#f2eef7!important}
+.unified-content .text-slate-100,.unified-content .text-slate-200{color:#242033!important}
+.unified-content .text-slate-300{color:#716b80!important}
+.unified-content .text-slate-400,.unified-content .text-slate-500{color:#898397!important}
+.unified-content .border-slate-800{border-color:#efedf3!important}
+.unified-content .border-slate-700{border-color:#e9e5ef!important}
+.unified-content .bg-emerald-950{background:#e9f7ef!important}
+.unified-content .text-emerald-300{color:#27845c!important}
+.unified-content .bg-rose-950,.unified-content .bg-rose-950\/50{background:#fff1f2!important}
+.unified-content .text-rose-300{color:#b43f53!important}
+.unified-content .bg-amber-950{background:#fff7e6!important}
+.unified-content .text-amber-300{color:#986400!important}
+.unified-content .bg-violet-600{background:#7f54b2!important}
+.unified-content .text-violet-400{color:#7f54b2!important}
+.unified-content button{transition:background .16s,border-color .16s,opacity .16s}
+.unified-content input[type=file]{color:#716b80!important}
+.unified-content input[type=file]::file-selector-button{margin-right:12px;border:0;border-radius:8px;background:#f0eafa;padding:8px 12px;color:#704ba2;font-weight:700;cursor:pointer}
