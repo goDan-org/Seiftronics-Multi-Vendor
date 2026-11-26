@@ -1,176 +1,56 @@
-# goDan
+# SeifTronics
 
-**goDan Shop** is a Kenyan marketplace storefront for [godan.co.ke](https://godan.co.ke). The application uses Nuxt, Supabase, Cloudflare Pages/Workers, and Paystack for checkout.
+**SeifTronics** is an electronics retailer and regional supply partner headquartered in Wajir, serving individuals, retailers, resellers, wholesalers, businesses and institutions across Garissa, Wajir and Mandera.
 
-## Production services
+The storefront and trade supply platform make electronics easier to source locally and regionally—helping businesses replenish stock without unnecessary long-distance sourcing trips.
 
-| Service | URL / location | Role |
-|---|---|---|
-| Storefront | https://godan.co.ke | Product discovery, customer accounts, cart and checkout |
-| API | https://api.godan.co.ke | Server-side checkout/payment initialization and Paystack webhook |
-| API health | https://api.godan.co.ke/api/health | API availability check |
-| Database/auth | Supabase | Authentication, marketplace data, orders, payment and shipment records |
-| Payments | Paystack | Hosted payment authorization and payment verification |
-
-The API root may return `Not found`; this is expected because the Worker is API-only. Check its health at `/api/health`.
-
-## Technology
-
-- Nuxt 4 and Vue
+## Platform
+- Nuxt and Vue storefront
 - Supabase Auth, Postgres, Storage and RPC
-- Cloudflare Pages (storefront)
-- Cloudflare Workers (payment API)
-- Paystack (payments)
+- Cloudflare Pages storefront and admin
+- Paystack checkout and payment verification
+- Retail shopping and marketplace/trade foundations
 
 ## Repository layout
+- `godan_base/` — storefront app and shared configuration
+- `admin/` — dedicated administration portal
+- `workers/` — payment API Worker and deployment configuration
+- `docs/` — supporting commerce documentation
 
-- `godan_base/` — storefront application/configuration
-- `workers/paystack.ts` — API routes and payment webhook handling
-- `workers/wrangler.toml` — Cloudflare Worker configuration
-- `workers/package.json` — Worker dependencies and scripts
-- `supabase/migrations/` — schema, policies, RPCs, marketplace and shipping migrations
-- `docs/` — supporting documentation
+## Brand and service coverage
+- **Brand:** SeifTronics (no hyphen)
+- **Headquarters / physical shop:** Wajir Town, Wajir County, Kenya
+- **Initial regional delivery markets:** Garissa, Wajir and Mandera counties
+- **Website:** https://seiftronics.co.ke
 
-## Prerequisites
+SeifTronics does not claim physical branches in Garissa or Mandera. Regional availability, fees and delivery estimates must be configured from actual service routes and operational capacity.
 
-- Node.js 22+
-- npm
-- Supabase project
-- Cloudflare account
-- Paystack account (start with test credentials)
-
-## Local development
-
-Run these commands from the repository root:
-
+## Development
+Requires Node.js 22+ and npm.
 ```bash
 npm ci
 cp .env.example .env
-```
-
-Fill in the Supabase public values and local API URL in the root `.env` file. For checkout/API local development, create `workers/.dev.vars` from `workers/.dev.vars.example` and set the Worker values there. Never commit environment files or secrets.
-
-Start the storefront:
-
-```bash
 npm run dev
 ```
-
-Start the API Worker in another terminal:
-
-```bash
-npm run dev -- --config workers/wrangler.toml
-```
-
-Local checkout should use the local Worker URL (usually `http://localhost:8787`) via `NUXT_PUBLIC_API_BASE`. In production the default API base is `https://api.godan.co.ke`.
+Populate Supabase public settings in `.env`. Never commit secrets.
 
 ## Environment configuration
-
-### Cloudflare Pages — storefront
-
-Configure these variables in the Pages project for both Production and Preview as appropriate:
-
 | Variable | Description |
 |---|---|
 | `NUXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anon/publishable key |
-| `NUXT_PUBLIC_SITE_URL` | Canonical storefront URL (production: `https://godan.co.ke`) |
-| `NUXT_PUBLIC_API_BASE` | API base URL (production: `https://api.godan.co.ke`) |
-| `NUXT_PUBLIC_AUTH_PROVIDERS` | Optional comma-separated OAuth providers |
+| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon/publishable key |
+| `NUXT_PUBLIC_SITE_URL` | Canonical URL; production: `https://seiftronics.co.ke` |
+| `NUXT_PUBLIC_API_BASE` | API base URL; keep current API during migration |
+| `NUXT_PUBLIC_AUTH_PROVIDERS` | Optional OAuth providers |
 
-### Cloudflare Worker — API
+Private checkout settings must remain server-side: `SUPABASE_SERVICE_ROLE_KEY`, `PAYSTACK_SECRET_KEY`.
 
-Worker name: `godan-api`  
-Custom domain: `https://api.godan.co.ke`
+## Domain migration
+The new canonical storefront domain is `https://seiftronics.co.ke`. DNS, Cloudflare Pages custom-domain assignment, Supabase Auth redirect allowlists, payment callback/webhook URLs, and Search Console are operational steps and are not changed by this code PR.
 
-Set the following Worker variables:
+Keep the legacy `godan.co.ke` domain and API available until a deliberate migration is completed. Preserve equivalent product URLs and configure permanent redirects only after the new storefront is verified.
 
-| Variable | Type | Value |
-|---|---|---|
-| `SUPABASE_URL` | Variable | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Variable | Supabase anon/publishable key |
-| `PAYSTACK_CALLBACK_URL` | Variable | `https://godan.co.ke` |
-| `WORKER_ALLOWED_ORIGIN` | Variable | `https://godan.co.ke` |
+## Regional strategy
+Wajir is the fulfillment headquarters. The initial regional market is Garissa, Wajir and Mandera. Pages, trade/reseller pricing, shipping routes, delivery rates and availability must reflect real operational coverage—not invented branches, prices, stock or delivery promises.
 
-Set these as **Worker secrets**, not plain text variables:
-
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `PAYSTACK_SECRET_KEY`
-
-Never commit secrets or expose them in `NUXT_PUBLIC_*` variables.
-
-## Deploy
-
-### API Worker
-
-From repository root:
-
-```bash
-npm run deploy:cloudflare:worker
-```
-
-The deploy script uses `workers/wrangler.toml`. The Worker domain should be configured in Cloudflare. Health check:
-
-```
-https://api.godan.co.ke/api/health
-```
-
-Expected response:
-
-```json
-{ "ok": true, "service": "godan-api" }
-```
-
-Configure the Paystack webhook URL in the Paystack dashboard:
-
-```
-https://api.godan.co.ke/api/payments/paystack/webhook
-```
-
-### Storefront
-
-Build and deploy to Cloudflare Pages:
-
-```bash
-npm run build:cloudflare
-npm run deploy:cloudflare:pages
-```
-
-Ensure the Pages project has its environment variables set before the production build. The custom domain `godan.co.ke` should be connected to the Pages project, and Supabase Auth redirect URLs should include the storefront domain.
-
-## Checkout and payment flow
-
-1. Customer signs in and submits checkout.
-2. Storefront sends product IDs, quantities and customer details to the API with the user's Supabase bearer token.
-3. Backend validates the session and creates an order using database-controlled product/stock/price values.
-4. API initializes a Paystack transaction using the server-calculated total.
-5. Customer completes payment on Paystack and returns to the storefront order confirmation route.
-6. Paystack webhook is received at the API. The Worker validates the signature and verifies payment details against the pending transaction before marking the order paid.
-
-Do not manually mark orders paid to simulate successful payment. Use Paystack test mode and verify the webhook-driven update.
-
-## Shipping status
-
-Shipping rates, shipment records, tracking events, and shipment creation after payment are being developed. The selected shipping rate/fee must be validated and included in the server-calculated checkout total before shipping payment collection is considered production-ready. Verify checkout, payment, order status, shipment creation, and tracking end-to-end before accepting live orders.
-
-## Validation
-
-Run the following from repository root:
-
-```bash
-npm run typecheck
-npm run lint
-npm run build:cloudflare
-```
-
-## Security
-
-- Never commit `.env`, `.dev.vars`, or other credential files.
-- Service-role and Paystack secrets must remain server-side in Worker secrets.
-- Client-side Supabase code uses only the anon/publishable key.
-- Use Paystack test credentials and test payments before live transactions.
-- Keep database migrations in `supabase/migrations/` and review RLS policies for any new tables.
-
-## Contribution workflow
-
-Please use feature branches and pull requests into the default branch. Describe the change, tests/build validation, any migrations, and required environment changes. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+Use feature branches and pull requests. Run the applicable type checks, builds and security checks before merging.

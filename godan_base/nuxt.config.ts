@@ -60,9 +60,9 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'goDan',
-      short_name: 'goDan',
-      theme_color: '#7f54b2',
+      name: 'SeifTronics',
+      short_name: 'SeifTronics',
+      theme_color: '#1769ff',
       background_color: '#ffffff',
       display: 'standalone',
       start_url: '/',
@@ -95,12 +95,12 @@ export default defineNuxtConfig({
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || '',
     public: {
-      PRIMARY_COLOR: process.env.PRIMARY_COLOR || '#7f54b2',
+      PRIMARY_COLOR: process.env.PRIMARY_COLOR || '#1769ff',
       PRODUCTS_PER_PAGE: Number(process.env.NUXT_PUBLIC_PRODUCTS_PER_PAGE) || 24,
       MAX_PRICE: 1000000,
       CURRENCY_CODE: 'KES',
       CURRENCY_SYMBOL: 'KSh',
-      SITE_URL: process.env.NUXT_PUBLIC_SITE_URL || 'https://godan.co.ke',
+      SITE_URL: process.env.NUXT_PUBLIC_SITE_URL || 'https://seiftronics.co.ke',
       LOGO: '',
       SOCIAL_SEO_ACCOUNTS: [],
       supabase: {
