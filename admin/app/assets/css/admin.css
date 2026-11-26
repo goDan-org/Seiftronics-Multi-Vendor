@@ -71,3 +71,17 @@
 .unified-content button{transition:background .16s,border-color .16s,opacity .16s}
 .unified-content input[type=file]{color:#716b80!important}
 .unified-content input[type=file]::file-selector-button{margin-right:12px;border:0;border-radius:8px;background:#f0eafa;padding:8px 12px;color:#704ba2;font-weight:700;cursor:pointer}
+
+
+/* Keep admin navigation usable on narrow screens instead of hiding every module link. */
+@media(max-width:640px){
+  .unified-sidebar{max-height:none;overflow:visible}
+  .unified-sidebar .admin-brand{justify-content:flex-start;padding:4px 8px 12px}
+  .unified-sidebar .brand-name,.unified-sidebar .brand-caption{display:block}
+  .unified-sidebar .unified-nav-group{display:block}
+  .unified-sidebar .sidebar-label{display:block;padding:8px 8px 5px}
+  .unified-sidebar .sidebar-nav{display:flex;gap:5px;overflow-x:auto;padding-bottom:5px}
+  .unified-sidebar .sidebar-link{flex:0 0 auto;justify-content:flex-start;white-space:nowrap;padding:8px 10px}
+  .unified-sidebar .sidebar-link span:not(.nav-icon){display:inline}
+  .unified-sidebar .nav-icon{width:auto}
+}
