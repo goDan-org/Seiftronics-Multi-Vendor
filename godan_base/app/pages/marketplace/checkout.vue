@@ -26,7 +26,7 @@ const pay = async () => {
     if (sessionError || !sessionData.session?.access_token) { await navigateTo('/my-account'); return; }
     const response = await $fetch<{ authorizationUrl: string }>('/api/marketplace/checkout/initialize', {
       method: 'POST', headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
-      body: { items: items.value.map(({ productId, quantity }) => ({ productId, quantity })), shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() }, shippingRateId: quote.value?.rateId, customerNote: note.value.trim() },
+      body: { items: items.value.map(({ productId, quantity }) => ({ productId, quantity })), shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() }, shippingRateId: quote.value?.rateId, shippingMethod: selectedMethod.value, customerNote: note.value.trim() },
     });
     window.location.assign(response.authorizationUrl);
   } catch (error: unknown) { errorMessage.value = error instanceof Error ? error.message : 'Checkout could not be started. Please try again.'; }
