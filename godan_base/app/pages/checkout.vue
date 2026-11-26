@@ -154,6 +154,7 @@ watch(
       void debouncedShippingQuote();
     }
   },
+  { immediate: true },
 );
 
 
