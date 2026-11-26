@@ -34,7 +34,7 @@ onBeforeUnmount(() => {
 
 function scheduleOrderRefresh(): void {
   if (!isCheckoutPage.value || order.value?.status !== 'PENDING' || orderRefreshAttempts >= 60) return;
-  orderRefreshTimer = setTimeout(() => void refreshPaymentStatus(), 3000);
+  orderRefreshTimer = setTimeout(() => void refreshPaymentStatus(), 5000);
 }
 
 async function refreshPaymentStatus(): Promise<void> {
