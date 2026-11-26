@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'default' });
-useSeoMeta({ title: 'Seller Products | goDan' });
+useSeoMeta({ title: 'Seller Products' });
 
 type ProductStatus = 'draft' | 'active' | 'archived';
 type SellerProduct = {
