@@ -38,3 +38,14 @@
 /* Pin the shared header on the dashboard too; body content remains scrollable */
 .admin-main>.admin-topbar{position:sticky;top:0;z-index:30;background:#f7f7fb;padding:18px 0 16px;border-bottom:1px solid #eae7f0}
 .admin-main>.admin-topbar+.page-heading{padding-top:4px}
+
+/* Legacy admin modules: align Tailwind-based pages with the unified light dashboard. */
+.unified-content .bg-slate-950{background:#f7f7fb!important;color:#242033!important}
+.unified-content .text-slate-100{color:#242033!important}
+.unified-content .bg-slate-900{background:#fff!important}
+.unified-content .text-slate-400{color:#898397!important}
+.unified-content .text-slate-300{color:#716b80!important}
+.unified-content .border-slate-800{border-color:#efedf3!important}
+.unified-content .border-slate-700{border-color:#e9e5ef!important}
+.unified-content input.bg-slate-950,.unified-content select.bg-slate-950,.unified-content textarea.bg-slate-950{background:#fcfbfd!important;color:#353043!important}
+.unified-content table tbody tr.border-slate-800{border-color:#efedf3!important}
