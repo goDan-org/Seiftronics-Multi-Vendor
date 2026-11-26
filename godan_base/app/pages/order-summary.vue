@@ -67,7 +67,7 @@ async function getOrder() {
     if (orderError) throw new Error(orderError.message);
     if (!orderRow) throw new Error('Could not find order.');
     if (import.meta.client && ['paid', 'cancelled', 'canceled', 'failed'].includes(String(orderRow.status).toLowerCase())) {
-      sessionStorage.removeItem('godan.classic.checkout.idempotency');
+      try { sessionStorage.removeItem('godan.classic.checkout.idempotency'); } catch { /* ignore storage errors */ }
     }
 
     const { data: itemRows, error: itemsError } = await supabase
