@@ -31,6 +31,7 @@ const filter = ref<ProductStatus | 'all'>('all');
 const productImages = ref<ProductImage[]>([]);
 const productThumbs = ref<Record<string, string>>({});
 const selectedFiles = ref<File[]>([]);
+const selectedFilePreviewUrls = ref<string[]>([]);
 const uploadingImages = ref(false);
 const imageError = ref('');
 const maxImages = 8;
@@ -41,6 +42,8 @@ const form = reactive({
 });
 
 function resetForm() {
+  selectedFilePreviewUrls.value.forEach(url => URL.revokeObjectURL(url));
+  selectedFilePreviewUrls.value = [];
   editingId.value = '';
   Object.assign(form, { name: '', description: '', price: '', compareAtPrice: '', stock: '0', categoryId: '', status: 'draft' });
 }
@@ -91,9 +94,11 @@ function chooseImages(event: Event) {
   });
   if (valid.length + selectedFiles.value.length + productImages.value.length > maxImages) { imageError.value = 'You can add up to 8 images per product.'; return; }
   selectedFiles.value = [...selectedFiles.value, ...valid];
+  selectedFilePreviewUrls.value.forEach(url => URL.revokeObjectURL(url));
+  selectedFilePreviewUrls.value = selectedFiles.value.map(file => URL.createObjectURL(file));
   target.value = '';
 }
-function removeSelected(index: number) { selectedFiles.value.splice(index, 1); }
+function removeSelected(index: number) { const preview = selectedFilePreviewUrls.value[index]; if (preview) URL.revokeObjectURL(preview); selectedFiles.value.splice(index, 1); selectedFilePreviewUrls.value.splice(index, 1); }
 async function uploadSelectedImages(productId: string, userId: string) {
   if (!selectedFiles.value.length) return;
   uploadingImages.value = true;
@@ -238,7 +243,7 @@ onMounted(loadProducts);
                 <button type="button" @click="removeProductImage(image)" :disabled="saving" class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs text-red-700 shadow">Remove</button>
               </div>
               <div v-for="(file, index) in selectedFiles" :key="file.name + file.size + index" class="relative overflow-hidden rounded-lg border">
-                <img :src="URL.createObjectURL(file)" :alt="file.name" class="aspect-square w-full object-cover" />
+                <img :src="selectedFilePreviewUrls[index] || ''" :alt="file.name" class="aspect-square w-full object-cover" />
                 <button type="button" @click="removeSelected(index)" class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs text-red-700 shadow">Remove</button>
                 <p class="truncate p-1 text-xs">{{ file.name }}</p>
               </div>
