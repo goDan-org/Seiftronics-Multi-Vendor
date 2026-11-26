@@ -1,57 +1,61 @@
 # Marketplace checkout / Paystack setup
 
-## Production API
+## Storefront and checkout routes
 
 - Storefront: `https://godan.co.ke`
-- API: `https://api.godan.co.ke`
-- Health check: `GET https://api.godan.co.ke/api/health`
-- Initialize checkout: `POST https://api.godan.co.ke/api/payments/paystack/initialize`
-- Paystack webhook: `POST https://api.godan.co.ke/api/payments/paystack/webhook`
+- Legacy API (temporary during migration): `https://api.godan.co.ke`
+- Same-origin marketplace checkout initialization: `POST /api/marketplace/checkout/initialize`
+- Same-origin payment verification: `GET /api/marketplace/checkout/verify?reference=...`
+- New same-origin Paystack webhook: `POST /api/webhooks/paystack`
 
-The storefront checkout composable sends the authenticated Supabase access token to the API, plus product IDs, quantities, and customer address/note data. The API verifies the user and calculates order totals from database product prices before initializing Paystack. The public API base is configurable with `NUXT_PUBLIC_API_BASE`; Nuxt defaults it to the production API URL if the variable is not supplied.
+Classic checkout is not yet migrated from the legacy API. Do not disable the legacy Worker until classic product ID mapping and shipping integration are verified.
 
 ## Storefront environment variables
 
-Configure these for the Cloudflare Pages project (Production and Preview as appropriate):
+Configure for Cloudflare Pages production and preview as appropriate:
 
 - `NUXT_PUBLIC_SUPABASE_URL`
 - `NUXT_PUBLIC_SUPABASE_ANON_KEY`
 - `NUXT_PUBLIC_SITE_URL=https://godan.co.ke`
-- `NUXT_PUBLIC_API_BASE=https://api.godan.co.ke`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only secret)
+- `PAYSTACK_SECRET_KEY` (server-only secret; use test key before live)
 
-Only Supabase URL and anon key are public. Do not expose service-role or Paystack secret keys in `NUXT_PUBLIC_` variables.
+Only Supabase URL and anon key are public. Do not expose service-role or Paystack keys in any `NUXT_PUBLIC_` variable. Confirm that private variables are available to Nitro server routes in the deployed Pages/Workers runtime.
 
-## API Worker secrets and variables
+## Paystack webhook
 
-Configure these on the `godan-api` Cloudflare Worker:
+After the same-origin webhook is deployed and test verified, configure Paystack's webhook URL to:
 
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (secret)
-- `PAYSTACK_SECRET_KEY` (secret; use the test key first)
-- `PAYSTACK_CALLBACK_URL=https://godan.co.ke`
-- `WORKER_ALLOWED_ORIGIN=https://godan.co.ke`
+`https://godan.co.ke/api/webhooks/paystack`
 
-Never commit secret values to Git.
+Do not remove the legacy API webhook URL until classic checkout and any legacy transactions are no longer using it. The new webhook validates the HMAC signature, independently verifies the transaction, checks the pending payment record, and only then invokes the payment-completion RPC. It also processes verified failed charges and refund events.
 
-## Checkout flow
+## Checkout lifecycle
 
-1. Customer signs in and submits the checkout form.
-2. Storefront sends product IDs, quantities, billing/shipping address and note to the API with the user's Supabase bearer token.
-3. API validates the session and calls the database order-creation RPC. Product prices and stock are server/database authoritative.
-4. API stores a pending payment and initializes Paystack with the order total in KES minor units.
-5. Customer is redirected to Paystack's authorization URL and then returned to `/checkout/order-received/:orderId`.
-6. Paystack webhook is sent to the API. The Worker validates its signature and checks amount/currency against the pending payment record before completing the payment RPC.
-7. Order-received page polls Supabase order status while payment remains pending.
+1. Customer signs in and submits checkout.
+2. Server validates the bearer token and cart format.
+3. Database RPC validates active products, stock, authoritative prices, and reserves inventory.
+4. A pending payment record is stored before provider initialization.
+5. Paystack initialization is server-side in KES minor units; the reference is stored.
+6. Customer completes hosted checkout and returns to the storefront.
+7. Verification and webhook independently verify reference, amount, currency and transaction status.
+8. The database completion RPC marks the order paid and creates seller ledger entries idempotently.
+9. Failed transactions release inventory; ambiguous network outcomes stay pending for reconciliation.
 
-## Webhook setup
+## Shipping rates — REQUIRED
 
-In Paystack dashboard, configure the webhook URL:
+The production database was audited and currently contains **zero active shipping rates**. No rates have been fabricated.
 
-`https://api.godan.co.ke/api/payments/paystack/webhook`
+An authorized admin must open Admin → Shipping & Delivery and add business-approved rates for actual delivery areas and methods (county, town, method, KES fee, and realistic delivery estimate). Checkout must fail closed when a destination/method has no active rate. After adding rates, test quote → checkout initialization → payment total against the stored rate and order totals.
 
-Use Paystack test keys and test payments first. Confirm the order is marked paid only after a valid webhook is processed. Do not manually mark orders paid to simulate a successful payment.
+## Classic checkout migration
 
-## Shipping integration status
+Classic checkout still uses the legacy API. Before replacing it with same-origin server routes, verify:
+- Product/cart identifiers are actual Supabase product UUIDs or implement an explicit trusted WooCommerce-to-Supabase mapping.
+- Shipping address and selected method/rate are server-authoritative.
+- Existing orders and payment references remain recoverable.
+- A Paystack test payment completes, failed/ambiguous payment recovery is tested, and duplicate webhooks do not duplicate fulfillment.
 
-Shipping-rate administration and shipment/tracking records are present in the database/admin workflow. Checkout currently sends delivery addresses but does not yet send a selected database shipping-rate ID to the Worker. Do not treat shipping fee collection as complete until that server-authoritative rate selection is integrated and verified end to end.
+## Production verification
+
+Use Paystack test keys first. Test successful, failed, pending, canceled, duplicate webhook, amount/currency mismatch, invalid signature, timeout after initialize, and callback without webhook. Never mark an order paid from the callback URL alone. Live payments must not be enabled until these checks and Cloudflare secret configuration are confirmed.
