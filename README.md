@@ -1,4 +1,4 @@
-# SeifTronics
+# SeifTronics 
 
 **SeifTronics** is an electronics retailer and regional supply partner headquartered in Wajir, serving individuals, retailers, resellers, wholesalers, businesses and institutions across Garissa, Wajir and Mandera.
 
