@@ -12,7 +12,7 @@ const effectiveTotal = computed(() => props.shippingFee !== undefined ? parseMon
     <h2 class="mb-6 text-xl font-semibold leading-none">{{ $t('shop.orderSummary') }}</h2>
 
     <ul class="flex flex-col gap-4 overflow-y-auto">
-      <CartCard v-for="item in cart.contents.nodes" :key="item.key" :item />
+      <CartCard v-for="item in cart.contents?.nodes ?? []" :key="item.key" :item />
     </ul>
 
     <div class="grid gap-1 text-sm font-semibold text-gray-500">
