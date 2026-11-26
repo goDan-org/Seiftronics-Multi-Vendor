@@ -6,6 +6,7 @@ type WebhookPayload = { event?: string; data?: { reference?: string; id?: string
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
+  if (!config.paystackSecretKey) throw createError({ statusCode: 503, statusMessage: 'Webhook is not configured.' });
   const supabase = createCommerceSupabase(config);
 
   const rawBody = await readRawBody(event);
