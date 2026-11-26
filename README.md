@@ -45,10 +45,10 @@ Run these commands from the repository root:
 
 ```bash
 npm ci
-cp godan_base/.env.example godan_base/.env
+cp .env.example .env
 ```
 
-Fill in the public Supabase values in the environment file used by your Nuxt build. For checkout/API local development, create `workers/.dev.vars` from `workers/.dev.vars.example` and set the Worker values there. Never commit environment files or secrets.
+Fill in the Supabase public values and local API URL in the root `.env` file. For checkout/API local development, create `workers/.dev.vars` from `workers/.dev.vars.example` and set the Worker values there. Never commit environment files or secrets.
 
 Start the storefront:
 
