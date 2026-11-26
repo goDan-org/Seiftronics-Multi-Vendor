@@ -1,4 +1,5 @@
 export default defineNuxtConfig({
+  modules: ['@nuxtjs/tailwindcss'],
   compatibilityDate: '2026-11-25',
   nitro: { preset: 'cloudflare-pages' },
   app: {
