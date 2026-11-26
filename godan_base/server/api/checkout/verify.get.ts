@@ -20,14 +20,13 @@ export default defineEventHandler(async (event) => {
   if (payment.status === 'success' && order.status === 'paid') return { success: true, paymentStatus: 'success', orderId, message: 'Payment already confirmed.' };
   if (payment.status !== 'pending' || order.status !== 'pending') return { success: false, paymentStatus: 'failed', orderId, message: 'This order is no longer pending payment.' };
 
-  let verified: Awaited<ReturnType<typeof paystackRequest<PaystackTransaction>>>;
+  let transaction: PaystackTransaction;
   try {
-    verified = await paystackRequest<PaystackTransaction>(config, `transaction/verify/${encodeURIComponent(payment.provider_reference)}`);
+    transaction = (await paystackRequest<PaystackTransaction>(config, `transaction/verify/${encodeURIComponent(payment.provider_reference)}`)).data;
   } catch (error) {
     console.error('[payment verification] Provider verification unavailable', { reference: payment.provider_reference, error });
     throw createError({ statusCode: 502, statusMessage: 'Could not verify payment with Paystack. Please retry shortly.' });
   }
-  const transaction = verified.data;
   const expectedAmount = Math.round(Number(payment.amount) * 100);
   if (transaction.reference !== payment.provider_reference || transaction.currency !== payment.currency ||
       !Number.isSafeInteger(transaction.amount) || Number(transaction.amount) !== expectedAmount) {
