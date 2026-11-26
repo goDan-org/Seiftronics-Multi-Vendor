@@ -3,6 +3,8 @@ import type { H3Event } from 'h3';
 
 type CommerceConfig = ReturnType<typeof useRuntimeConfig>;
 
+export const cleanCommerceText = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
+
 export class PaystackProviderError extends Error {
   constructor(message: string, readonly definitive: boolean) {
     super(message);
