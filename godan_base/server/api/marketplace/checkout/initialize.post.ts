@@ -75,7 +75,7 @@ export default defineEventHandler(async (event) => {
     const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
     if (releaseError) {
       console.error('[marketplace checkout] Stock release failed after payment record error', { orderId: order.order_id, releaseError });
-      throw createError({ statusCode: 500, statusMessage: 'Payment record failed and stock release needs recovery. Contact support with order ID ' + order.order_id });
+      throw createError({ statusCode: 500, statusMessage: 'Payment record failed and stock release needs recovery. Contact support with order ID ' + order.order_id + ' and reference ' + reference });
     }
     throw createError({ statusCode: 500, statusMessage: 'Could not record payment. Your stock reservation was released; you may retry.' });
   }
