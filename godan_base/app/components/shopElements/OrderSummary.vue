@@ -1,5 +1,10 @@
-<script setup>
+<script setup lang="ts">
+const props = withDefaults(defineProps<{ shippingFee?: number; shippingEstimate?: string; shippingQuoteReady?: boolean }>(), { shippingQuoteReady: true });
 const { cart, isCartMutating } = useCart();
+const parseMoney = (value: unknown): number => Number(String(value ?? '').replace(/[^0-9.-]/g, '')) || 0;
+const formatMoney = (value: number): string => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(value);
+const effectiveShipping = computed(() => props.shippingFee ?? parseMoney(cart.value?.shippingTotal));
+const effectiveTotal = computed(() => props.shippingFee !== undefined ? parseMoney(cart.value?.rawTotal ?? cart.value?.subtotal) + props.shippingFee : parseMoney(cart.value?.total));
 </script>
 
 <template>
@@ -17,11 +22,11 @@ const { cart, isCartMutating } = useCart();
       </div>
       <div class="flex justify-between">
         <span>{{ $t('general.shipping') }}</span>
-        <span class="text-gray-800 tabular-nums"> {{ Number.parseFloat(cart.shippingTotal) > 0 ? '+' : '' }} <span v-html="cart.shippingTotal"></span> </span>
+        <span class="text-gray-800 tabular-nums">{{ shippingQuoteReady ? formatMoney(effectiveShipping) : 'Enter delivery details' }}</span>
       </div>
       <div class="flex justify-between mt-4 pt-2 border-t border-gray-200">
         <span class="text-base">{{ $t('shop.total') }}</span>
-        <span class="text-xl font-bold text-gray-900 tabular-nums" v-html="cart.total"></span>
+        <span class="text-xl font-bold text-gray-900 tabular-nums">{{ shippingQuoteReady ? formatMoney(effectiveTotal) : formatMoney(parseMoney(cart.rawTotal ?? cart.subtotal)) }}</span>
       </div>
     </div>
 
