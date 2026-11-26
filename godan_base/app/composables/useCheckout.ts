@@ -16,15 +16,38 @@ export function useCheckout() {
   const isProcessingOrder = useState<boolean>('isProcessingOrder', () => false);
   const checkoutError = ref<string | null>(null);
   const checkoutIdempotencyKey = useState<string>('classicCheckoutIdempotencyKey', () => '');
+  const checkoutIdempotencyStorageKey = 'godan.classic.checkout.idempotency';
+  const clientCheckoutFingerprint = () => JSON.stringify({
+    items: cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`) ?? [],
+    billing: customer.value?.billing ?? {},
+    shipping: customer.value?.shipping ?? {},
+    shipToDifferentAddress: orderInput.value.shipToDifferentAddress,
+    note: orderInput.value.customerNote,
+  });
+  const resetCheckoutIdempotencyKey = () => {
+    checkoutIdempotencyKey.value = '';
+    if (import.meta.client) sessionStorage.removeItem(checkoutIdempotencyStorageKey);
+  };
   const getCheckoutIdempotencyKey = () => {
-    if (!checkoutIdempotencyKey.value) checkoutIdempotencyKey.value = crypto.randomUUID();
+    if (checkoutIdempotencyKey.value) return checkoutIdempotencyKey.value;
+    if (import.meta.client) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(checkoutIdempotencyStorageKey) || 'null') as { key?: string; fingerprint?: string } | null;
+        if (saved?.fingerprint === clientCheckoutFingerprint() && typeof saved.key === 'string' && /^[0-9a-f-]{36}$/i.test(saved.key)) {
+          checkoutIdempotencyKey.value = saved.key;
+          return saved.key;
+        }
+      } catch { /* ignore corrupt session storage */ }
+    }
+    checkoutIdempotencyKey.value = crypto.randomUUID();
+    if (import.meta.client) sessionStorage.setItem(checkoutIdempotencyStorageKey, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() }));
     return checkoutIdempotencyKey.value;
   };
   watch(() => {
     const address = orderInput.value.shipToDifferentAddress ? customer.value.shipping : customer.value.billing;
     const items = cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`).join('|') ?? '';
     return [items, address?.state, address?.city, address?.address1, address?.address2, address?.phone, address?.country, orderInput.value.customerNote];
-  }, () => { checkoutIdempotencyKey.value = ''; });
+  }, () => { if (checkoutIdempotencyKey.value) resetCheckoutIdempotencyKey(); });
 
   const resolvePaymentMethodId = (paymentMethod: unknown): string => {
     if (typeof paymentMethod === 'string') return paymentMethod;
