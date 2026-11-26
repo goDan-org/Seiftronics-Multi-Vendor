@@ -37,7 +37,7 @@ async function signOut(){await sb?.auth.signOut();await navigateTo('/login')}
  <main class="admin-main unified-main">
   <header class="admin-topbar unified-topbar">
    <div class="breadcrumb">Workspace / <b>{{route.path==='/'?'Overview':route.path.split('/').filter(Boolean).at(-1)?.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}}</b></div>
-   <div class="topbar-right"><a class="top-action" :href="config.public.storefrontUrl" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase()||'AD'}}</div><div><div class="user-name">{{userEmail||'Administrator'}}</div><div class="user-role">Administrator</div></div></div>
+   <div class="topbar-right"><a class="top-action" :href="config.public.storefrontUrl" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase()||'AD'}}</div><div><div class="user-name">{{userEmail||'Administrator'}}</div><div class="user-role">Administrator</div></div></div></div>
   </header>
   <section class="unified-content"><slot /></section>
  </main>
