@@ -3,6 +3,13 @@ import type { H3Event } from 'h3';
 
 type CommerceConfig = ReturnType<typeof useRuntimeConfig>;
 
+export class PaystackProviderError extends Error {
+  constructor(message: string, readonly definitive: boolean) {
+    super(message);
+    this.name = 'PaystackProviderError';
+  }
+}
+
 export function createCommerceSupabase(config: CommerceConfig): SupabaseClient {
   if (!config.public.supabase.url || !config.supabaseServiceRoleKey) {
     throw createError({ statusCode: 503, statusMessage: 'Commerce services are not configured.' });
@@ -33,7 +40,6 @@ export async function paystackRequest<T>(
   init?: RequestInit,
 ): Promise<PaystackResponse<T>> {
   if (!config.paystackSecretKey) throw createError({ statusCode: 503, statusMessage: 'Payments are not configured.' });
-  // Paths are server-authored. Reject absolute URLs to prevent credential forwarding.
   if (!path || path.startsWith('//') || /^https?:\\/\\//i.test(path)) {
     throw createError({ statusCode: 500, statusMessage: 'Invalid payment provider request path.' });
   }
@@ -49,12 +55,19 @@ export async function paystackRequest<T>(
       signal: init?.signal ?? AbortSignal.timeout(15000),
     });
   } catch (error) {
-    // Preserve ambiguous network failures so callers can keep orders pending for reconciliation.
+    // A network/timeout error is ambiguous: Paystack may have received the request.
     throw error;
   }
   const data = await response.json().catch(() => null) as PaystackResponse<T> | null;
-  if (!response.ok || !data || data.status !== true || !data.data) {
-    throw createError({ statusCode: 502, statusMessage: 'Payment provider request failed. Please try again or contact support.' });
+  if (!response.ok) {
+    throw new PaystackProviderError('Payment provider rejected the request.', true);
+  }
+  if (data?.status === false) {
+    throw new PaystackProviderError('Payment provider rejected the transaction.', true);
+  }
+  if (!data || data.status !== true || !data.data) {
+    // A malformed response is not proof that no transaction was created.
+    throw new PaystackProviderError('Payment provider response could not be confirmed.', false);
   }
   return data;
 }
