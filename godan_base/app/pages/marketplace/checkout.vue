@@ -25,10 +25,24 @@ const pay = async () => {
   try {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !sessionData.session?.access_token) { await navigateTo('/my-account'); return; }
-    const response = await $fetch<{ authorizationUrl?: string; orderId: string; paid?: boolean }>('/api/marketplace/checkout/initialize', {
-      method: 'POST', headers: { Authorization: `Bearer ${sessionData.session.access_token}`, 'Idempotency-Key': checkoutIdempotencyKey.value },
+    let accessToken = sessionData.session.access_token;
+    try {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed.session?.access_token) accessToken = refreshed.session.access_token;
+    } catch { /* current token may still be valid */ }
+    const initializePayment = (token: string) => $fetch<{ authorizationUrl?: string; orderId: string; paid?: boolean }>('/api/marketplace/checkout/initialize', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': checkoutIdempotencyKey.value },
       body: { items: items.value.map(({ productId, quantity }) => ({ productId, quantity })), shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() }, shippingRateId: quote.value?.rateId, shippingMethod: selectedMethod.value, customerNote: note.value.trim() },
     });
+    let response: { authorizationUrl?: string; orderId: string; paid?: boolean };
+    try { response = await initializePayment(accessToken); }
+    catch (initialError: unknown) {
+      const statusCode = (initialError as { statusCode?: number; status?: number }).statusCode ?? (initialError as { status?: number }).status;
+      if (statusCode !== 401) throw initialError;
+      const { data: retrySession, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError || !retrySession.session?.access_token) throw new Error('Your session expired. Sign in again before paying.');
+      response = await initializePayment(retrySession.session.access_token);
+    }
     if (response.paid) { window.location.assign(`/order-summary/${response.orderId}`); return; }
     if (!response.authorizationUrl) throw new Error('Payment provider returned an incomplete checkout response.');
     window.location.assign(response.authorizationUrl);
