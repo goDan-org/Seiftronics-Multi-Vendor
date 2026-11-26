@@ -11,14 +11,14 @@ const clientCheckoutFingerprint = () => {
   for (let index = 0; index < raw.length; index += 1) hash = Math.imul(hash ^ raw.charCodeAt(index), 16777619);
   return (hash >>> 0).toString(36);
 };
-const resetCheckoutKey = () => { checkoutIdempotencyKey.value=''; if (import.meta.client) sessionStorage.removeItem(checkoutKeyStorage); };
+const resetCheckoutKey = () => { checkoutIdempotencyKey.value=''; if (import.meta.client) { try { sessionStorage.removeItem(checkoutKeyStorage); } catch { /* storage may be unavailable */ } } };
 const getCheckoutKey = () => {
   if (checkoutIdempotencyKey.value) return checkoutIdempotencyKey.value;
   if (import.meta.client) {
     try { const saved = JSON.parse(sessionStorage.getItem(checkoutKeyStorage) || 'null') as { key?: string; fingerprint?: string } | null; if (saved?.fingerprint === clientCheckoutFingerprint() && typeof saved.key === 'string' && /^[0-9a-f-]{36}$/i.test(saved.key)) { checkoutIdempotencyKey.value=saved.key; return saved.key; } } catch { /* ignore invalid storage */ }
   }
   checkoutIdempotencyKey.value=crypto.randomUUID();
-  if (import.meta.client) sessionStorage.setItem(checkoutKeyStorage, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() }));
+  if (import.meta.client) { try { sessionStorage.setItem(checkoutKeyStorage, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() })); } catch { /* in-memory key still protects retries within this page */ } }
   return checkoutIdempotencyKey.value;
 }; const selectedMethod = ref('standard'); const quote = ref<{rateId:string;fee:number;estimatedDays:string;method:string}|null>(null); const quoting = ref(false);
 onMounted(initialize);
