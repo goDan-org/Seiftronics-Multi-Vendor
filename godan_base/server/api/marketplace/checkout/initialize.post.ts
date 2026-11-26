@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const { data: authData, error: authError } = await supabase.auth.getUser(token);
   if (authError || !authData.user) throw createError({ statusCode: 401, statusMessage: 'Your session is invalid. Please sign in again.' });
 
-  const body = await readBody<{ items: CheckoutLine[]; shippingAddress: Address; customerNote?: string }>(event);
+  const body = await readBody<{ items: CheckoutLine[]; shippingAddress: Address; customerNote?: string; shippingRateId?: string }>(event);
   if (!Array.isArray(body?.items) || !body.items.length || body.items.length > 50) {
     throw createError({ statusCode: 400, statusMessage: 'Your cart is empty or too large.' });
   }
@@ -33,12 +33,12 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const orderResult = await supabase.rpc('create_marketplace_order', {
+  if (!body.shippingRateId || !/^[0-9a-f-]{36}$/i.test(body.shippingRateId)) throw createError({ statusCode: 400, statusMessage: 'Calculate delivery before proceeding to payment.' });\n\n  const orderResult = await supabase.rpc('create_marketplace_order_with_shipping', {
     p_user_id: authData.user.id,
     p_items: body.items,
     p_shipping_address: address,
     p_billing_address: address,
-    p_customer_note: body.customerNote?.slice(0, 1000) || null,
+    p_customer_note: body.customerNote?.slice(0, 1000) || null,\n    p_shipping_rate_id: body.shippingRateId,
   });
   if (orderResult.error || !orderResult.data?.[0]) {
     throw createError({ statusCode: 409, statusMessage: orderResult.error?.message || 'Could not create your order. Check product availability.' });
