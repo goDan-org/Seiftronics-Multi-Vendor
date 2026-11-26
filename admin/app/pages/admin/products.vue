@@ -68,7 +68,7 @@ async function saveProduct(){
 async function changeStatus(product:Product){
   if(!supabase)return;
   const next:Product['status']=product.status==='active'?'draft':'active';
-  if(next==='active'&&!product.image_urls?.length){error.value='Add a product image before publishing.';return;}
+  if(next==='active'&&!product.image_urls?.length){error.value='Add a product image before enabling availability.';return;} if(next==='active'&&product.stock<=0){error.value='Add stock in Inventory before enabling availability.';return;}
   const {error:editError}=await supabase.from('products').update({status:next,updated_at:new Date().toISOString()}).eq('id',product.id);
   if(editError)error.value=editError.message;else await loadData();
 }
