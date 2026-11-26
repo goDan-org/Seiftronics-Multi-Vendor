@@ -1,44 +1,52 @@
 # goDan Unified Commerce Engine
 
-This directory contains server-only commerce infrastructure. Browser code must never receive
-Supabase service-role or Paystack secret credentials.
+Server-only commerce infrastructure lives in this storefront repository. Browser code must
+never receive Supabase service-role or Paystack secret credentials.
 
-## Design goals
+## Implemented foundation on this branch
 
-- One same-origin server API for storefront checkout; client checkout logic should call Nuxt
-  server routes rather than a separately hosted API.
+- Shared server-side Supabase service client with persistence/auto-refresh disabled.
+- Bearer-token authentication validation through Supabase Auth.
+- Shared Paystack request helper with 15-second timeout, server-only secret, and explicit
+  classification of definitive provider rejections versus ambiguous network/malformed outcomes.
+- Marketplace initialize/verify routes use shared authentication and provider helpers.
+- Paystack webhook uses shared Supabase client/provider verification and handles verified
+  `charge.success` and `charge.failed` events plus refund status events.
+- CI workflow runs storefront TypeScript checks and Cloudflare Pages production build.
+
+## Commerce design goals
+
+- One same-origin server API for storefront checkout; browser checkout calls Nuxt server routes.
 - A shared order/payment/shipping/inventory lifecycle used by classic and marketplace carts.
-- Server-owned price and stock validation. Client requests may send product IDs and quantities,
+- Server-owned prices and stock validation. Client requests send product IDs and quantities,
   never trusted totals, fees, commissions, or payment status.
-- Authenticated user ownership enforced on checkout, verification, order retrieval, cancellation,
-  and refund operations.
-- Paystack initialization and verification on the server. A payment is completed only after
-  server-side provider verification of reference, amount, currency, and expected metadata.
-- Idempotent order/payment state transitions, webhook signature verification, and scheduled
-  reconciliation for uncertain payment outcomes.
-- Fail closed when shipping is not configured for a destination/method. No invented shipping
-  charges.
-- Operational audit events for order/payment transitions, with secrets and full card data excluded.
+- Authenticated user ownership enforced on checkout, verification, order retrieval,
+  cancellation, and refund operations.
+- Paystack initialize/verify/webhook on the server. Payment completion requires server-side
+  provider verification of reference, amount, and currency.
+- Idempotent order/payment transitions, webhook handling, and scheduled reconciliation for
+  uncertain payment outcomes.
+- Fail closed when shipping is not configured for a destination/method.
+- Operational audit events for order/payment transitions; never log secrets or card data.
 
 ## Migration plan
 
-1. **Shared server foundation** — server-only Supabase client, bearer-token validation, and
-   Paystack request helper. This is the initial implementation in `server/utils/commerce.ts`.
-2. **Marketplace checkout migration** — refactor the existing marketplace initialize/verify routes
-   to use the shared foundation and strengthen payment metadata validation.
-3. **Classic checkout migration** — replace its direct call to `api.godan.co.ke` with a
-   same-origin Nuxt route. Preserve the current WooCommerce cart/order behavior until its
-   product ID, pricing, shipping, and order RPC contracts are audited and mapped.
-4. **Shared lifecycle** — normalize classic and marketplace order state transitions, payment
-   records, shipping quotes, inventory reservation/release, commissions, and refunds.
-5. **Reconciliation and observability** — add reliable scheduled reconciliation, structured
-   logs, alertable failure conditions, and idempotency/duplicate-webhook tests.
-6. **Release gates** — run build/type/security checks, test Paystack test-mode transactions,
-   verify webhook delivery and recovery, configure Cloudflare server secrets, then deploy
-   behind a staged rollout. Keep the legacy API available until traffic and payment records
-   prove the migration is complete.
+1. **Shared server foundation** — complete enough for initial route integration; continue CI and
+   review in PR #45.
+2. **Marketplace checkout migration** — existing initialize/verify routes now use shared helpers.
+   Review the RPC contract and verify test transactions before release.
+3. **Classic checkout migration** — replace its direct call to `api.godan.co.ke` with a same-origin
+   Nuxt route. First map classic WooCommerce IDs to the authoritative Supabase product UUIDs,
+   and confirm shipping behavior; do not assume IDs or prices are compatible.
+4. **Shared lifecycle** — normalize classic and marketplace order transitions, payments, shipping,
+   inventory reservation/release, seller commissions, and refunds.
+5. **Reconciliation and observability** — scheduled reconciliation in the new deployment,
+   structured logs, alertable failures, and duplicate-webhook/timeout tests.
+6. **Release gates** — run build/type/security checks, test-mode Paystack transactions,
+   webhook delivery/recovery, configure Cloudflare server secrets, then staged rollout.
+   Keep the legacy API available until payment records and traffic prove migration complete.
 
-## Required server secrets
+## Required server secrets/config
 
 - `NUXT_PUBLIC_SUPABASE_URL`
 - `NUXT_PUBLIC_SUPABASE_ANON_KEY` (public client key)
@@ -46,10 +54,17 @@ Supabase service-role or Paystack secret credentials.
 - `PAYSTACK_SECRET_KEY` (server only)
 - `NUXT_PUBLIC_SITE_URL`
 
-Never commit actual secret values. Never use live payment credentials in CI.
+Never commit secret values. Never use live payment credentials in CI.
 
-## Production gate
+## Current production blockers (verified during migration)
 
-This foundation is not, by itself, a completed production migration. Existing classic checkout
-still depends on the legacy API and must be migrated and end-to-end tested before removing
-that dependency. Marketplace routes also require regression tests before release.
+- Classic checkout still uses the separate `api.godan.co.ke` endpoint.
+- Classic product IDs are not yet proven to match the Supabase UUIDs accepted by the order RPC.
+- The production `shipping_rates` table currently has **zero active rates**. Checkout that requires
+  a shipping rate will remain unavailable until actual business-approved rates are configured.
+- The current Supabase product catalog contains only one active product at the time of audit.
+- CI must verify storefront build/typecheck, not only admin build.
+- Secrets, webhook URL, test-mode transactions, and reconciliation need environment-level validation.
+
+This branch is a migration in progress, not a production-ready release. Do not merge or retire
+the legacy API until all blockers are closed and the payment lifecycle is tested end to end.
