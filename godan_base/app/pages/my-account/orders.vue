@@ -5,16 +5,16 @@ useSeoMeta({ title: 'My Orders | goDan' });
 type Order = { id: string; status: string; created_at: string; subtotal: number; shipping: number; total: number; currency: string; shipping_address: Record<string, any> | null; customer_note: string | null };
 type Item = { id: string; order_id: string; seller_id: string; name: string; unit_price: number; quantity: number };
 type Payment = { order_id: string; status: string; provider: string; provider_reference: string | null };
-type Shipment = { order_id: string; seller_id: string; status: string; shipping_carrier: string | null; tracking_number: string | null; updated_at: string };
+type Shipment = { order_id: string; seller_id: string; status: string; shipping_carrier: string | null; tracking_number: string | null; updated_at: string };\ntype DeliveryShipment = {id:string;order_id:string;status:string;courier:string|null;tracking_number:string|null;estimated_delivery:string|null;updated_at:string};\ntype DeliveryEvent = {id:string;shipment_id:string;status:string;note:string|null;created_at:string};
 const supabase = useNuxtApp().$supabase as any;
 const loading = ref(true), errorMessage = ref('');
-const orders = ref<Order[]>([]), items = ref<Item[]>([]), payments = ref<Payment[]>([]), shipments = ref<Shipment[]>([]);
+const orders = ref<Order[]>([]), items = ref<Item[]>([]), payments = ref<Payment[]>([]), shipments = ref<Shipment[]>([], deliveryShipments=ref<DeliveryShipment[]>([]), deliveryEvents=ref<DeliveryEvent[]>([]);
 const filter = ref('all');
 const currency = (amount:number, code='KES') => new Intl.NumberFormat('en-KE',{style:'currency',currency:code}).format(Number(amount||0));
 const filteredOrders = computed(()=>filter.value==='all'?orders.value:orders.value.filter(o=>o.status===filter.value));
 const linesFor = (orderId:string)=>items.value.filter(i=>i.order_id===orderId);
 const paymentFor = (orderId:string)=>payments.value.find(p=>p.order_id===orderId);
-const shipmentsFor = (orderId:string)=>shipments.value.filter(s=>s.order_id===orderId);
+const shipmentsFor = (orderId:string)=>shipments.value.filter(s=>s.order_id===orderId);\nconst deliveryFor = (orderId:string)=>deliveryShipments.value.filter(s=>s.order_id===orderId);\nconst eventsFor = (shipmentId:string)=>deliveryEvents.value.filter(e=>e.shipment_id===shipmentId).sort((a,b)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime());
 const addressText = (address:Record<string,any>|null)=>address?[address.fullName,address.phone,address.address,address.city,address.county].filter(Boolean).join(' · '):'No delivery address recorded';
 async function load(){
  loading.value=true;errorMessage.value='';
@@ -25,8 +25,8 @@ async function load(){
   if(ordersError)throw ordersError;
   orders.value=ownOrders??[];
   const ids=orders.value.map(o=>o.id);
-  if(!ids.length){items.value=[];payments.value=[];shipments.value=[];return;}
-  const [itemResult,paymentResult,shipmentResult]=await Promise.all([
+  if(!ids.length){items.value=[];payments.value=[];shipments.value=[];deliveryShipments.value=[];deliveryEvents.value=[];return;}
+  const [itemResult,paymentResult,shipmentResult,deliveryResult]=await Promise.all([
    supabase.from('order_items').select('id,order_id,seller_id,name,unit_price,quantity').in('order_id',ids),
    supabase.from('payments').select('order_id,status,provider,provider_reference').in('order_id',ids),
    supabase.from('seller_fulfillments').select('order_id,seller_id,status,shipping_carrier,tracking_number,updated_at').in('order_id',ids)
