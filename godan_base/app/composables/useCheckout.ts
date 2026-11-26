@@ -17,13 +17,16 @@ export function useCheckout() {
   const checkoutError = ref<string | null>(null);
   const checkoutIdempotencyKey = useState<string>('classicCheckoutIdempotencyKey', () => '');
   const checkoutIdempotencyStorageKey = 'godan.classic.checkout.idempotency';
-  const clientCheckoutFingerprint = () => JSON.stringify({
-    items: cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`) ?? [],
-    billing: customer.value?.billing ?? {},
-    shipping: customer.value?.shipping ?? {},
-    shipToDifferentAddress: orderInput.value.shipToDifferentAddress,
-    note: orderInput.value.customerNote,
-  });
+  const clientCheckoutFingerprint = () => {
+    const raw = JSON.stringify({
+      items: cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`) ?? [],
+      billing: customer.value?.billing ?? {}, shipping: customer.value?.shipping ?? {},
+      shipToDifferentAddress: orderInput.value.shipToDifferentAddress, note: orderInput.value.customerNote,
+    });
+    let hash = 2166136261;
+    for (let index = 0; index < raw.length; index += 1) hash = Math.imul(hash ^ raw.charCodeAt(index), 16777619);
+    return (hash >>> 0).toString(36);
+  };
   const resetCheckoutIdempotencyKey = () => {
     checkoutIdempotencyKey.value = '';
     if (import.meta.client) sessionStorage.removeItem(checkoutIdempotencyStorageKey);
