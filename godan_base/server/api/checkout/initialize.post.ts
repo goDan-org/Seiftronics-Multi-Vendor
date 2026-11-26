@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
   if (!rate) throw createError({ statusCode: 422, statusMessage: 'Delivery is not available for this county and town yet.' });
 
   const sortedItems = [...body.items].sort((a, b) => a.productId.localeCompare(b.productId));
-  const fingerprint = checkoutFingerprint({ items: sortedItems, shipping, billing, shippingRateId: rate.id, note });
+  const fingerprint = checkoutFingerprint({ items: sortedItems, shipping, billing, shippingMethod: 'standard', note });
   const reference = checkoutPaymentReference(user.id, idempotencyKey);
   const resumed = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
   if (resumed) return resumed;
