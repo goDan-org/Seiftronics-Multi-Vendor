@@ -21,6 +21,7 @@ const normalizedAddress = (address: CustomerAddress) => {
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const supabase = createCommerceSupabase(config);
+  if (!config.paystackSecretKey) throw createError({ statusCode: 503, statusMessage: 'Payments are not configured on the server.' });
   const user = await requireCommerceUser(event, supabase);
   if (!user.email) throw createError({ statusCode: 422, statusMessage: 'Your account needs an email address to pay.' });
 
