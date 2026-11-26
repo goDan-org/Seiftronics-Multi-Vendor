@@ -22,7 +22,7 @@ const escapeXml = (value: string): string =>
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const baseUrl = String(config.public.SITE_URL || 'https://seiftronics.co.ke').replace(/\/+$/, '');
-  const urls = new Set(staticPaths.map((path) => `${baseUrl}${path === '/' ? '/' : path}`);
+  const urls = new Set(staticPaths.map((path) => `${baseUrl}${path === '/' ? '/' : path}`));
 
   const supabaseUrl = config.public.supabase?.url;
   const supabaseAnonKey = config.public.supabase?.anonKey;
