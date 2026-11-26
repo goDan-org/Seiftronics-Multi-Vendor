@@ -39,8 +39,11 @@ const countyPages: Record<string, { county: string; title: string; description: 
     ],
   },
 };
-const page = computed(() => countyPages[countySlug.value]);
-if (!page.value) throw createError({ statusCode: 404, statusMessage: 'County page not found' });
+const page = computed(() => {
+  const found = countyPages[countySlug.value];
+  if (!found) throw createError({ statusCode: 404, statusMessage: 'County page not found' });
+  return found;
+});
 const county = computed(() => page.value.county);
 const title = computed(() => `${page.value.title} | SeifTronics`);
 const description = computed(() => page.value.description);
