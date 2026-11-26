@@ -107,7 +107,7 @@ export default defineNuxtConfig({
         url: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
         anonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || '',
       },
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://api.godan.co.ke',
       authProviders: (process.env.NUXT_PUBLIC_AUTH_PROVIDERS || '')
         .split(',')
         .map((provider) => provider.trim().toLowerCase())
