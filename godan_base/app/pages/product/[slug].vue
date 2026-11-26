@@ -184,8 +184,12 @@ const displayProduct = computed<ProductDetail | Variation>(() => activeVariation
 const priceTarget = computed<ProductDetail | Variation>(() => activeVariation.value || product.value!);
 const productImage = computed(() => product.value?.image || null);
 const productSeoTitle = computed(() => product.value?.name ? `${product.value.name} | Buy in Kenya` : 'Electronics | SeifTronics');
+const productSeoBaseUrl = (() => {
+  const configured = String(useRuntimeConfig().public.SITE_URL || 'https://seiftronics.co.ke');
+  return configured.endsWith('/') ? configured.slice(0, -1) : configured;
+})();
 const productSeoDescription = computed(() => {
-  const raw = String(product.value?.description || 'Shop electronics at SeifTronics for home and business buyers in North Eastern Kenya.').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+  const raw = String(product.value?.description || 'Shop electronics at SeifTronics for home and business buyers in North Eastern Kenya.').replace(/<[^>]*>/g, ' ').trim();
   return raw.slice(0, 155);
 });
 const productSeoImage = computed(() => product.value?.image?.sourceUrl || undefined);
@@ -217,7 +221,7 @@ useHead({
           price: price.toFixed(2),
           priceCurrency: 'KES',
           availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
-          url: `${String(config.public.SITE_URL || 'https://seiftronics.co.ke').replace(/\\/+$/, '')}${route.path}`,
+          url: `${productSeoBaseUrl}${route.path}`,
         } : undefined,
       };
       return JSON.stringify(schema);
