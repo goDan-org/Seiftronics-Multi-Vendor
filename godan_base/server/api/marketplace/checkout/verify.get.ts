@@ -39,11 +39,11 @@ export default defineEventHandler(async (event) => {
     if (['pending', 'ongoing', 'processing'].includes(String(transaction.status))) {
       return { success: false, paymentStatus: 'pending', orderId: order.id, message: 'Your payment is still processing. Please wait a moment and refresh this page.' };
     }
+    const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.id });
+    if (releaseError) throw createError({ statusCode: 500, statusMessage: 'Payment failed, but inventory release needs retry. Contact support.' });
     const { error: updateError } = await supabase.from('payments')
       .update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', payment.id).eq('status', 'pending');
     if (updateError) throw createError({ statusCode: 500, statusMessage: 'Payment status could not be updated. Please contact support.' });
-    const { error: releaseError } = await supabase.rpc('release_marketplace_order', { p_order_id: order.id });
-    if (releaseError) throw createError({ statusCode: 500, statusMessage: 'Payment failed, but inventory release needs retry. Contact support.' });
     return { success: false, paymentStatus: 'failed', orderId: order.id, message: 'Payment was not successful. Your order reservation was released.' };
   }
 
