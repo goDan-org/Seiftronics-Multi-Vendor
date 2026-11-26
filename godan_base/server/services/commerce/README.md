@@ -71,7 +71,7 @@ Never commit secret values. Never use live payment credentials in CI.
   a shipping rate will remain unavailable until actual business-approved rates are configured.
 - The current Supabase product catalog contains only one active product at the time of audit.
 - CI storefront typecheck/build and high-severity production dependency audit have passed on the latest tested source revision.
-- Checkout idempotency is now implemented with a client UUID, deterministic unique Paystack reference, and stored payload fingerprint in payment metadata. Concurrent duplicate submissions still need test coverage.
+- Checkout idempotency is implemented with client UUIDs persisted in session storage, deterministic unique Paystack references, payload fingerprints in payment metadata, and resume logic for existing pending/success/failed transactions. Concurrent duplicate submissions and reload recovery still need integration test coverage.
 - Cloudflare edge rate limiting is not configured/verified. Add rules for checkout initialization endpoints before live rollout (do not rate-limit Paystack webhooks so aggressively that provider retries are blocked).
 - Secrets, webhook URL, test-mode transactions, and reconciliation need environment-level validation.
 
