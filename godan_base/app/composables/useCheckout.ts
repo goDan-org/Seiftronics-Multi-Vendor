@@ -29,7 +29,7 @@ export function useCheckout() {
   };
   const resetCheckoutIdempotencyKey = () => {
     checkoutIdempotencyKey.value = '';
-    if (import.meta.client) sessionStorage.removeItem(checkoutIdempotencyStorageKey);
+    if (import.meta.client) { try { sessionStorage.removeItem(checkoutIdempotencyStorageKey); } catch { /* storage may be unavailable */ } }
   };
   const getCheckoutIdempotencyKey = () => {
     if (checkoutIdempotencyKey.value) return checkoutIdempotencyKey.value;
@@ -43,7 +43,7 @@ export function useCheckout() {
       } catch { /* ignore corrupt session storage */ }
     }
     checkoutIdempotencyKey.value = crypto.randomUUID();
-    if (import.meta.client) sessionStorage.setItem(checkoutIdempotencyStorageKey, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() }));
+    if (import.meta.client) { try { sessionStorage.setItem(checkoutIdempotencyStorageKey, JSON.stringify({ key: checkoutIdempotencyKey.value, fingerprint: clientCheckoutFingerprint() })); } catch { /* in-memory key still protects retries within this page */ } }
     return checkoutIdempotencyKey.value;
   };
   watch(() => {
