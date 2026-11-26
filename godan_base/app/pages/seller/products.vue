@@ -32,6 +32,7 @@ const productImages = ref<ProductImage[]>([]);
 const productThumbs = ref<Record<string, string>>({});
 const selectedFiles = ref<File[]>([]);
 const selectedFilePreviewUrls = ref<string[]>([]);
+onBeforeUnmount(() => selectedFilePreviewUrls.value.forEach(url => URL.revokeObjectURL(url));
 const uploadingImages = ref(false);
 const imageError = ref('');
 const maxImages = 8;
@@ -113,6 +114,8 @@ async function uploadSelectedImages(productId: string, userId: string) {
       productImages.value.push({ id: '', product_id: productId, storage_path: path, alt_text: form.name.trim(), sort_order: productImages.value.length, url: supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl });
     }
     selectedFiles.value = [];
+    selectedFilePreviewUrls.value.forEach(url => URL.revokeObjectURL(url));
+    selectedFilePreviewUrls.value = [];
   } finally { uploadingImages.value = false; }
 }
 async function removeProductImage(image: ProductImage) {
