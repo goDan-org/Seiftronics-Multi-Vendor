@@ -1,4 +1,4 @@
-# goDan Shop
+# goDan
 
 **goDan Shop** is a Kenyan marketplace storefront for [godan.co.ke](https://godan.co.ke). The application uses Nuxt, Supabase, Cloudflare Pages/Workers, and Paystack for checkout.
 
