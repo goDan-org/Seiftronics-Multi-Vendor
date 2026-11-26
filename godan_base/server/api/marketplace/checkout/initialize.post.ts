@@ -1,4 +1,4 @@
-import { createCommerceSupabase, paystackRequest, requireCommerceUser } from '../../../utils/commerce';
+import { createCommerceSupabase, paystackRequest, PaystackProviderError, requireCommerceUser } from '../../../utils/commerce';
 
 type CheckoutLine = { productId: string; quantity: number };
 type Address = { fullName: string; phone: string; address: string; city: string; county?: string; notes?: string };
@@ -74,15 +74,15 @@ export default defineEventHandler(async (event) => {
         metadata: { order_id: order.order_id, user_id: user.id },
       }),
     });
-    if (!paystack.data.authorization_url) throw createError({ statusCode: 502, statusMessage: 'Paystack returned an incomplete checkout response.' });
+    if (!paystack.data.authorization_url) throw new PaystackProviderError('Paystack returned an incomplete checkout response.', false);
     return { authorizationUrl: paystack.data.authorization_url, reference, orderId: order.order_id };
   } catch (error) {
     // Network errors are ambiguous; preserve pending payment and reserved stock for reconciliation.
     console.error('[marketplace checkout] Initialization outcome is ambiguous', { reference, error });
-    if (error && typeof error === 'object' && 'statusCode' in error) {
+    if (error instanceof PaystackProviderError && error.definitive) {
       await supabase.from('payments').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('provider_reference', reference).eq('status', 'pending');
       await supabase.rpc('release_marketplace_order', { p_order_id: order.order_id });
-      throw error;
+      throw createError({ statusCode: 502, statusMessage: 'Paystack rejected checkout. Your reservation was released; you may retry.' });
     }
     throw createError({ statusCode: 502, statusMessage: 'Payment initiation could not be confirmed. Do not retry immediately; contact support with your payment reference.' });
   }
