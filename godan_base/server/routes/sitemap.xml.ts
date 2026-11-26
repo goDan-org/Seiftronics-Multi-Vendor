@@ -9,6 +9,11 @@ const staticPaths = [
   '/electronics/wajir',
   '/electronics/mandera',
   '/contact',
+  '/about',
+  '/faq',
+  '/shipping-delivery',
+  '/privacy-policy',
+  '/terms-conditions',
 ];
 
 const escapeXml = (value: string): string =>
