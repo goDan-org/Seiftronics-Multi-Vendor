@@ -55,11 +55,13 @@ async function saveProduct(){
   } else {
     const slugBase=form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
     const slug=slugBase+'-'+crypto.randomUUID().slice(0,8);
-    const {data:created,error:err}=await supabase.from('products').insert({seller_id:authData.user.id,name:form.name.trim(),slug,category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,stock,status:form.status}).select('id').single();
+    const initialStatus=form.status==='active'&&selectedImages.value.length?'draft':form.status;
+    const {data:created,error:err}=await supabase.from('products').insert({seller_id:authData.user.id,name:form.name.trim(),slug,category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,stock,status:initialStatus}).select('id').single();
     saveError=err;productId=created?.id||null;
   }
   if(saveError){error.value=saveError.message;saving.value=false;return;}
   if(productId&&selectedImages.value.length){const imageError=await uploadImages(productId,authData.user.id,selectedImages.value);if(imageError){error.value='Product saved, but image upload failed: '+imageError;message.value='Product data saved. Please retry adding the images before publishing.';saving.value=false;await loadData();return;}}
+  if(!editingId.value&&form.status==='active'&&productId){const {error:publishError}=await supabase.from('products').update({status:'active',updated_at:new Date().toISOString()}).eq('id',productId);if(publishError){error.value='Product saved with images but could not be published: '+publishError.message;saving.value=false;await loadData();return;}}
   message.value=editingId.value?'Product updated.':'Product created.';
   showForm.value=false;resetForm();await loadData();saving.value=false;
 }
