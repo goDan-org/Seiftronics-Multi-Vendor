@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'About SeifTronics | Electronics, Closer to Your Business';
+const title = 'About | Electronics, Closer to Your Business';
 const description = 'Learn about SeifTronics, a Wajir-based electronics retailer and regional supply partner focused on making electronics sourcing easier for households, shops and businesses across North Eastern Kenya';
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description, ogType: 'website' });
 </script>

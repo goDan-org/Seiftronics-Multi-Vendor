@@ -45,7 +45,7 @@ const page = computed(() => {
   return found;
 });
 const county = computed(() => page.value.county);
-const title = computed(() => `${page.value.title} | SeifTronics`);
+const title = computed(() => page.value.title);
 const description = computed(() => page.value.description);
 useSeoMeta({
   title,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'Terms and Conditions | SeifTronics';
+const title = 'Terms and Conditions';
 const description = 'Terms for browsing and ordering electronics from SeifTronics, including product availability, checkout, payment and delivery confirmation.';
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description });
 </script>

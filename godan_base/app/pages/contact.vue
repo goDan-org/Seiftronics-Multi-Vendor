@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'Contact and Order Support | SeifTronics';
+const title = 'Contact and Order Support | Electronics Supply';
 const description = 'Order and support information for SeifTronics electronics shoppers, retailers and regional buyers in Garissa, Wajir and Mandera.';
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description });
 </script>

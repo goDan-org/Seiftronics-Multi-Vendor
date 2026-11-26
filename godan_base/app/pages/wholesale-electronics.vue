@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'Wholesale and bulk electronics sourcing in North Eastern Kenya | SeifTronics';
+const title = 'Wholesale and bulk electronics sourcing in North Eastern Kenya';
 const description = 'SeifTronics helps retailers, resellers, shops and organizations in Garissa, Wajir and Mandera explore electronics for restocking and bulk sourcing. Quantities, prices and delivery are confirmed per order.';
 useSeoMeta({
   title,
