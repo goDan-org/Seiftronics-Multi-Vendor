@@ -5,7 +5,12 @@ const formatPrice = (price: number) => new Intl.NumberFormat('en-KE', { style: '
 const fullName = ref(''); const phone = ref(''); const address = ref(''); const city = ref(''); const county = ref(''); const note = ref('');
 const submitting = ref(false); const errorMessage = ref(''); const checkoutIdempotencyKey = ref('');
 const checkoutKeyStorage = 'godan.marketplace.checkout.idempotency';
-const clientCheckoutFingerprint = () => JSON.stringify({ items: items.value.map(item => `${item.productId}:${item.quantity}`).sort(), fullName: fullName.value, phone: phone.value, address: address.value, city: city.value, county: county.value, method: selectedMethod.value, note: note.value });
+const clientCheckoutFingerprint = () => {
+  const raw = JSON.stringify({ items: items.value.map(item => `${item.productId}:${item.quantity}`).sort(), fullName: fullName.value, phone: phone.value, address: address.value, city: city.value, county: county.value, method: selectedMethod.value, note: note.value });
+  let hash = 2166136261;
+  for (let index = 0; index < raw.length; index += 1) hash = Math.imul(hash ^ raw.charCodeAt(index), 16777619);
+  return (hash >>> 0).toString(36);
+};
 const resetCheckoutKey = () => { checkoutIdempotencyKey.value=''; if (import.meta.client) sessionStorage.removeItem(checkoutKeyStorage); };
 const getCheckoutKey = () => {
   if (checkoutIdempotencyKey.value) return checkoutIdempotencyKey.value;
