@@ -32,7 +32,7 @@ const productImages = ref<ProductImage[]>([]);
 const productThumbs = ref<Record<string, string>>({});
 const selectedFiles = ref<File[]>([]);
 const selectedFilePreviewUrls = ref<string[]>([]);
-onBeforeUnmount(() => selectedFilePreviewUrls.value.forEach(url => URL.revokeObjectURL(url));
+onBeforeUnmount(() => { selectedFilePreviewUrls.value.forEach(url => URL.revokeObjectURL(url)); });
 const uploadingImages = ref(false);
 const imageError = ref('');
 const maxImages = 8;
