@@ -2,7 +2,7 @@
 const { items, subtotal, count, initialize, setQuantity, remove, clear } = useMarketplaceCart();
 const formatPrice = (price:number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(price);
 onMounted(initialize);
-useSeoMeta({ title: 'Marketplace Cart | goDan', description: 'Review your goDan Marketplace cart.' });
+useSeoMeta({ title: 'Marketplace Cart', description: 'Review your SeifTronics Marketplace cart.' });
 </script>
 
 <template>
