@@ -9,7 +9,7 @@ onMounted(async () => {
   const reference = String(route.query.reference || route.query.trxref || '');
   if (!reference) {
     status.value = 'failed'; message.value = 'Payment reference was not found in the return URL.';
-    if (import.meta.client) sessionStorage.removeItem('godan.marketplace.checkout.idempotency');
+    if (import.meta.client) { try { sessionStorage.removeItem('godan.marketplace.checkout.idempotency'); } catch { /* ignore storage errors */ } }
     return;
   }
   try {
@@ -20,7 +20,7 @@ onMounted(async () => {
     });
     orderId.value = result.orderId; status.value = result.success ? 'success' : result.paymentStatus === 'pending' ? 'pending' : 'failed'; message.value = result.message;
     if (result.success) clear();
-    if (result.success || status.value === 'failed') sessionStorage.removeItem('godan.marketplace.checkout.idempotency');
+    if (result.success || status.value === 'failed') { try { sessionStorage.removeItem('godan.marketplace.checkout.idempotency'); } catch { /* ignore storage errors */ } }
   } catch (error: unknown) {
     status.value = 'failed'; message.value = error instanceof Error ? error.message : 'Could not confirm payment. Try again later.';
   }
