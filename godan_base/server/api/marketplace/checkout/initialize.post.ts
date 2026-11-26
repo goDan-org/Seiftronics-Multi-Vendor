@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
 
   const note = cleanCommerceText(body.customerNote).slice(0, 1000);
   const sortedItems = [...body.items].sort((a, b) => a.productId.localeCompare(b.productId));
-  const fingerprint = checkoutFingerprint({ items: sortedItems, shippingAddress: address, shippingRateId: body.shippingRateId, shippingMethod: body.shippingMethod, note });
+  const fingerprint = checkoutFingerprint({ items: sortedItems, shippingAddress: address, shippingMethod: body.shippingMethod, note });
   const reference = checkoutPaymentReference(user.id, idempotencyKey);
   const resumed = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
   if (resumed) return resumed;
