@@ -55,18 +55,18 @@ export default defineEventHandler(async (event) => {
   }
   const billing = normalizedAddress(body.billingAddress || body.shippingAddress || {});
   const note = text(body.customerNote).slice(0, 1000);
+  const sortedItems = [...body.items].sort((a, b) => a.productId.localeCompare(b.productId));
+  const fingerprint = checkoutFingerprint({ items: sortedItems, shipping, billing, shippingMethod: 'standard', note });
+  const reference = checkoutPaymentReference(user.id, idempotencyKey);
+  const resumed = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
+  if (resumed) return resumed;
+
   const { data: rate, error: rateError } = await supabase.from('shipping_rates')
     .select('id,fee,estimated_days')
     .eq('active', true).eq('delivery_method', 'standard')
     .ilike('county', shipping.county).ilike('town', shipping.city).maybeSingle();
   if (rateError) throw createError({ statusCode: 503, statusMessage: 'Could not validate delivery pricing. Try again.' });
   if (!rate) throw createError({ statusCode: 422, statusMessage: 'Delivery is not available for this county and town yet.' });
-
-  const sortedItems = [...body.items].sort((a, b) => a.productId.localeCompare(b.productId));
-  const fingerprint = checkoutFingerprint({ items: sortedItems, shipping, billing, shippingMethod: 'standard', note });
-  const reference = checkoutPaymentReference(user.id, idempotencyKey);
-  const resumed = await resumeCheckout(config, supabase, user.id, reference, fingerprint);
-  if (resumed) return resumed;
 
   const orderResult = await supabase.rpc('create_marketplace_order_with_shipping', {
     p_user_id: user.id,
