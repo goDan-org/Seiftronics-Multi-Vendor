@@ -199,7 +199,7 @@ useSeoMeta({
             </div>
 
             <div class="mt-4">
-              <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="isBillingAddressEnabled" />
+              <AddressForm v-if="customer?.billing" v-model="customer.billing" address-type="billing" :show-address-fields="isBillingAddressEnabled" require-delivery-details />
             </div>
 
             <div v-if="shouldShowShippingFlow" class="flex items-center gap-3 mt-6">
@@ -221,7 +221,7 @@ useSeoMeta({
                 <span>{{ $t('general.shippingAddress') }}</span>
               </h3>
             </div>
-            <AddressForm v-if="customer?.shipping" v-model="customer.shipping" address-type="shipping" />
+            <AddressForm v-if="customer?.shipping" v-model="customer.shipping" address-type="shipping" require-delivery-details />
           </div>
           <!-- Shipping methods -->
           <div v-if="shouldShowShippingFlow && hasAvailableShippingMethods && cart?.chosenShippingMethods?.[0]" class="checkout-section">
