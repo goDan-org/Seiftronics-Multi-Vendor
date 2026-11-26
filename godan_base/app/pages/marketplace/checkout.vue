@@ -66,7 +66,7 @@ const pay = async () => {
   } catch (error: unknown) {
     const apiError = error as { data?: { statusMessage?: string }; statusMessage?: string; message?: string };
     const message = apiError.data?.statusMessage || apiError.statusMessage || apiError.message || 'Checkout could not be started. Please try again.';
-    if (message.includes('Paystack rejected checkout')) resetCheckoutKey();
+    if (message.includes('Paystack rejected checkout') || message.includes('previous payment failed') || message.includes('already used for different cart')) resetCheckoutKey();
     errorMessage.value = message;
   }
   finally { submitting.value = false; }
