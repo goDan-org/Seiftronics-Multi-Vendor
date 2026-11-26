@@ -61,7 +61,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: 'Could not record payment. Please try again.' });
   }
 
-  const siteUrl = String(config.public.SITE_URL || '').replace(/\\/$/, '');
+  const configuredSiteUrl = String(config.public.SITE_URL || '');
+  const siteUrl = configuredSiteUrl.endsWith('/') ? configuredSiteUrl.slice(0, -1) : configuredSiteUrl;
   try {
     const paystack = await paystackRequest<PaystackInit>(config, 'transaction/initialize', {
       method: 'POST',
