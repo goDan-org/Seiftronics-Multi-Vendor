@@ -53,14 +53,13 @@ export default defineEventHandler(async (event) => {
   if (paymentError) throw createError({ statusCode: 500, statusMessage: 'Could not load payment record.' });
   if (!payment || payment.status !== 'pending') return { received: true };
 
-  let verified: Awaited<ReturnType<typeof paystackRequest<PaystackTransaction>>>;
+  let transaction: PaystackTransaction;
   try {
-    verified = await paystackRequest<PaystackTransaction>(config, `transaction/verify/${encodeURIComponent(reference)}`);
+    transaction = (await paystackRequest<PaystackTransaction>(config, `transaction/verify/${encodeURIComponent(reference)}`)).data;
   } catch (error) {
     console.error('[paystack webhook] Provider verification unavailable; request will retry', { reference, error });
     throw createError({ statusCode: 502, statusMessage: 'Paystack transaction verification unavailable.' });
   }
-  const transaction = verified.data;
   const expectedAmount = Math.round(Number(payment.amount) * 100);
   if (transaction.reference !== reference || transaction.currency !== payment.currency ||
       !Number.isSafeInteger(transaction.amount) || Number(transaction.amount) !== expectedAmount) {
