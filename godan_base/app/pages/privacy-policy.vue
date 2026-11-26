@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'Privacy Notice | SeifTronics';
+const title = 'Privacy Notice';
 const description = 'Privacy information for SeifTronics shoppers and business customers, including account, order, payment and website data.';
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description });
 </script>
