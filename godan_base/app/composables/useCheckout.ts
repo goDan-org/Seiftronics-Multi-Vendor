@@ -45,6 +45,14 @@ export function useCheckout() {
       if (!cart.value || cart.value.isEmpty || !cart.value.contents?.nodes?.length) throw new Error('Your cart is empty.');
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session?.access_token) throw new Error('Your sign-in session has expired. Sign in again to continue.');
+      // Proactively refresh before contacting the payment API, reducing stale-token 401s.
+      let checkoutAccessToken = sessionData.session.access_token;
+      try {
+        const { data: refreshedSession, error: refreshError } = await supabase.auth.refreshSession();
+        if (!refreshError && refreshedSession.session?.access_token) checkoutAccessToken = refreshedSession.session.access_token;
+      } catch (refreshError) {
+        console.warn('[checkout] Proactive session refresh unavailable; will try the current session', refreshError);
+      }
 
       const apiBase = runtimeConfig.public.apiBase?.replace(/\/$/, '');
       if (!apiBase) throw new Error('Payment API is not configured. Set NUXT_PUBLIC_API_BASE before checking out.');
@@ -69,7 +77,7 @@ export function useCheckout() {
 
       let response: { orderId: string; authorizationUrl: string };
       try {
-        response = await initializePayment(sessionData.session.access_token);
+        response = await initializePayment(checkoutAccessToken);
       } catch (initialError: unknown) {
         const statusCode = (initialError as { statusCode?: number; status?: number }).statusCode
           ?? (initialError as { status?: number }).status;
@@ -87,7 +95,8 @@ export function useCheckout() {
       window.location.assign(response.authorizationUrl);
     } catch (error) {
       console.error('[checkout] Could not start payment:', error);
-      checkoutError.value = error instanceof Error ? error.message : 'Could not start checkout. Please try again.';
+      const apiError = error as { data?: { error?: string; message?: string }; statusMessage?: string; message?: string };
+      checkoutError.value = apiError.data?.error || apiError.data?.message || apiError.statusMessage || apiError.message || 'Could not start checkout. Please try again.';
     } finally {
       isProcessingOrder.value = false;
     }
