@@ -91,7 +91,7 @@ onMounted(loadApplications);
     <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
-          <NuxtLink to="/admin" class="text-sm text-violet-400 hover:text-violet-300">← Admin dashboard</NuxtLink>
+          <NuxtLink to="/" class="text-sm text-violet-400 hover:text-violet-300">← Admin dashboard</NuxtLink>
           <h1 class="mt-2 text-2xl font-bold">Seller applications</h1>
           <p class="mt-1 text-sm text-slate-400">Review marketplace seller requests and record a decision.</p>
         </div>
