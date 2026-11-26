@@ -42,6 +42,7 @@ const pay = async () => {
         <h2 class="text-lg font-semibold">Order review</h2>
         <ul class="mt-4 divide-y"><li v-for="item in items" :key="item.productId" class="flex justify-between gap-3 py-3"><span>{{ item.name }} × {{ item.quantity }}</span><strong>{{ formatPrice(item.price * item.quantity) }}</strong></li></ul>
         <div class="mt-4 flex justify-between border-t pt-4 text-xl font-bold"><span>Subtotal</span><span>{{ formatPrice(subtotal) }}</span></div>
+        <div v-if="quote" class="mt-3 space-y-2 rounded-lg bg-gray-50 p-4"><div class="flex justify-between text-sm"><span>Delivery</span><strong>{{formatPrice(quote.fee)}}</strong></div><div class="flex justify-between border-t pt-2 font-bold"><span>Estimated total</span><strong>{{formatPrice(subtotal+quote.fee)}}</strong></div></div>
         <p class="mt-2 text-sm text-gray-500">Prices and stock are rechecked on the server before payment.</p>
       </section>
       <form class="space-y-4 rounded-xl border p-5" @submit.prevent="pay">
