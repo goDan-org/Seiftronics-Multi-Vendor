@@ -4,7 +4,7 @@ const { isShowingCart, toggleCart } = useCart();
 const { isShowingMobileMenu, toggleMobileMenu, addBodyClass, removeBodyClass } = useHelpers();
 const { siteName, description, shortDescription, siteImage, baseUrl } = useAppConfig();
 const config = useRuntimeConfig();
-const canonicalBase = String(config.public.SITE_URL || baseUrl || 'https://seiftronics.co.ke').replace(/\\/+$/, '');
+const canonicalBase = String(config.public.SITE_URL || baseUrl || 'https://seiftronics.co.ke').replace(/\/+$/, '');
 const canonicalUrl = computed(() => `${canonicalBase}${route.path === '/' ? '/' : route.path}`);
 
 useSeoMeta({
