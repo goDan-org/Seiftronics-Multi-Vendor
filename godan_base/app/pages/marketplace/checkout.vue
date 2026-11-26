@@ -46,7 +46,12 @@ const pay = async () => {
     if (response.paid) { window.location.assign(`/order-summary/${response.orderId}`); return; }
     if (!response.authorizationUrl) throw new Error('Payment provider returned an incomplete checkout response.');
     window.location.assign(response.authorizationUrl);
-  } catch (error: unknown) { errorMessage.value = error instanceof Error ? error.message : 'Checkout could not be started. Please try again.'; }
+  } catch (error: unknown) {
+    const apiError = error as { data?: { statusMessage?: string }; statusMessage?: string; message?: string };
+    const message = apiError.data?.statusMessage || apiError.statusMessage || apiError.message || 'Checkout could not be started. Please try again.';
+    if (message.includes('Paystack rejected checkout')) checkoutIdempotencyKey.value = '';
+    errorMessage.value = message;
+  }
   finally { submitting.value = false; }
 };
 </script>
