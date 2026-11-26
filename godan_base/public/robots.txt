@@ -1,2 +1,16 @@
 User-agent: *
 Allow: /
+
+Disallow: /cart
+Disallow: /checkout
+Disallow: /checkout/
+Disallow: /order-summary
+Disallow: /my-account
+Disallow: /wishlist
+Disallow: /marketplace
+Disallow: /sell
+Disallow: /seller
+Disallow: /admin
+Disallow: /api
+
+Sitemap: https://seiftronics.co.ke/sitemap.xml

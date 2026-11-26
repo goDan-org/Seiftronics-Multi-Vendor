@@ -183,6 +183,50 @@ const shouldSkipStockRefresh = computed<boolean>(() => isExternalProduct.value);
 const displayProduct = computed<ProductDetail | Variation>(() => activeVariation.value || product.value!);
 const priceTarget = computed<ProductDetail | Variation>(() => activeVariation.value || product.value!);
 const productImage = computed(() => product.value?.image || null);
+const productSeoTitle = computed(() => product.value?.name ? `${product.value.name} | Buy in Kenya` : 'Electronics | SeifTronics');
+const productSeoBaseUrl = (() => {
+  const configured = String(useRuntimeConfig().public.SITE_URL || 'https://seiftronics.co.ke');
+  return configured.endsWith('/') ? configured.slice(0, -1) : configured;
+})();
+const productSeoDescription = computed(() => {
+  const raw = String(product.value?.description || 'Shop electronics at SeifTronics for home and business buyers in North Eastern Kenya.').replace(/<[^>]*>/g, ' ').trim();
+  return raw.slice(0, 155);
+});
+const productSeoImage = computed(() => product.value?.image?.sourceUrl || undefined);
+useSeoMeta({
+  title: productSeoTitle,
+  description: productSeoDescription,
+  ogTitle: productSeoTitle,
+  ogDescription: productSeoDescription,
+  ogImage: productSeoImage,
+  twitterCard: 'summary_large_image',
+});
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: computed(() => {
+      if (!product.value) return '';
+      const price = Number(product.value.rawPrice);
+      const inStock = product.value.stockStatus === StockStatusEnum.InStock || product.value.stockStatus === StockStatusEnum.OnBackorder;
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: product.value.name,
+        description: productSeoDescription.value,
+        brand: { '@type': 'Brand', name: 'SeifTronics' },
+        image: productSeoImage.value ? [productSeoImage.value] : undefined,
+        offers: Number.isFinite(price) && price > 0 ? {
+          '@type': 'Offer',
+          price: price.toFixed(2),
+          priceCurrency: 'KES',
+          availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
+          url: `${productSeoBaseUrl}${route.path}`,
+        } : undefined,
+      };
+      return JSON.stringify(schema);
+    }),
+  }],
+});
 const productGallery = computed(() => ({ nodes: product.value?.galleryImages?.nodes ?? [] }));
 const averageRating = computed(() => product.value?.averageRating ?? 0);
 const reviewCount = computed(() => product.value?.reviewCount ?? 0);

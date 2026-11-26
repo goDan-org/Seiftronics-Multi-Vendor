@@ -28,9 +28,11 @@ watch(
   },
 );
 
-useHead({
-  title: `Products`,
-  meta: [{ name: 'description', content: 'Discover our products' }],
+useSeoMeta({
+  title: 'Shop Electronics Online in North Eastern Kenya',
+  description: 'Browse electronics for home, retailers and businesses. SeifTronics is headquartered in Wajir and focuses on regional supply across Garissa, Wajir and Mandera, subject to product and delivery availability.',
+  ogTitle: 'Shop Electronics Online | SeifTronics',
+  ogDescription: 'Browse current electronics listings for homes, shops and businesses across North Eastern Kenya.',
 });
 </script>
 

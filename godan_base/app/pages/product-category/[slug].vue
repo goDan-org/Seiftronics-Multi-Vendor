@@ -7,7 +7,9 @@ const route = useRoute();
 const routeSlug = route.params.slug ?? route.params.categorySlug;
 const slug = Array.isArray(routeSlug) ? routeSlug[0] : routeSlug;
 
-const { getProducts } = useStorefrontData();
+const { getProducts, getCategories } = useStorefrontData();
+const { data: seoCategories } = await useAsyncData('seo-category-list', getCategories);
+const currentCategory = computed(() => seoCategories.value?.find((category) => category.slug === slug));
 const { data: productsInCategory, error, status } = await useAsyncData(`products-category-${slug}`, () => getProducts(slug));
 const productList = computed<Product[]>(() => productsInCategory.value ?? []);
 const isLoading = computed<boolean>(() => status.value === 'idle' || status.value === 'pending');
@@ -29,9 +31,13 @@ watch(
   },
 );
 
-useHead({
-  title: 'Products',
-  meta: [{ name: 'description', content: 'Products' }],
+const categoryTitle = computed(() => currentCategory.value?.name ? `Shop ${currentCategory.value.name} Electronics in Kenya` : 'Shop Electronics by Category | SeifTronics');
+const categoryDescription = computed(() => currentCategory.value?.name ? `Browse ${currentCategory.value.name} products from SeifTronics. Shop electronics online for home, retail and business buyers across North Eastern Kenya, with stock and delivery subject to availability.` : 'Browse electronics by category at SeifTronics for home and business buyers in North Eastern Kenya.');
+useSeoMeta({
+  title: categoryTitle,
+  description: categoryDescription,
+  ogTitle: categoryTitle,
+  ogDescription: categoryDescription,
 });
 </script>
 

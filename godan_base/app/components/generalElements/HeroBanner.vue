@@ -1,10 +1,10 @@
 <template>
   <section class="relative mx-auto overflow-hidden">
     <NuxtPicture
-      width="1400"
+      width="1600"
       height="800"
-      src="/images/hero-4.jpg"
-      alt="Electronics and technology products"
+      src="/images/seiftronics-hero.svg"
+      alt="TV, laptop, radio, headphones, smartphone and speakers"
       loading="eager"
       sizes="sm:100vw md:100vw lg:100vw xl:100vw 2xl:1400px"
       :preload="{ fetchPriority: 'high' }"

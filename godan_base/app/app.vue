@@ -2,13 +2,29 @@
 const route = useRoute();
 const { isShowingCart, toggleCart } = useCart();
 const { isShowingMobileMenu, toggleMobileMenu, addBodyClass, removeBodyClass } = useHelpers();
-const { siteName } = useAppConfig();
+const { siteName, description, shortDescription, siteImage, baseUrl } = useAppConfig();
 const config = useRuntimeConfig();
+const canonicalBase = String(config.public.SITE_URL || baseUrl || 'https://seiftronics.co.ke').replace(/\/+$/, '');
+const canonicalUrl = computed(() => `${canonicalBase}${route.path === '/' ? '/' : route.path}`);
 
-const primaryColor = computed(() => config.public.PRIMARY_COLOR || '#7f54b2');
+useSeoMeta({
+  description,
+  ogSiteName: siteName,
+  ogType: 'website',
+  ogDescription: shortDescription || description,
+  ogImage: siteImage,
+  ogUrl: canonicalUrl,
+  ogLocale: 'en_KE',
+  twitterCard: 'summary_large_image',
+  twitterTitle: siteName,
+  twitterDescription: shortDescription || description,
+  twitterImage: siteImage,
+});
+
+const primaryColor = computed(() => config.public.PRIMARY_COLOR || '#1769ff');
 const safePrimaryColor = computed(() => {
   const color = String(primaryColor.value).trim();
-  return /^#[0-9a-f]{6}$/i.test(color) || /^#[0-9a-f]{3}$/i.test(color) ? color : '#7f54b2';
+  return /^#[0-9a-f]{6}$/i.test(color) || /^#[0-9a-f]{3}$/i.test(color) ? color : '#1769ff';
 });
 
 const closeCartAndMenu = () => {
@@ -27,6 +43,29 @@ watch(
 
 useHead({
   titleTemplate: `%s - ${siteName}`,
+  link: [{ rel: 'canonical', href: canonicalUrl }],
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: computed(() => JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'ElectronicsStore',
+      name: siteName,
+      url: canonicalBase,
+      description,
+      logo: `${canonicalBase}/logo.svg`,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Wajir Town',
+        addressRegion: 'Wajir County',
+        addressCountry: 'KE',
+      },
+      areaServed: [
+        { '@type': 'AdministrativeArea', name: 'Garissa County, Kenya' },
+        { '@type': 'AdministrativeArea', name: 'Wajir County, Kenya' },
+        { '@type': 'AdministrativeArea', name: 'Mandera County, Kenya' },
+      ],
+    })),
+  }],
   style: [
     {
       innerHTML: `:root { --color-primary: ${safePrimaryColor.value}; }`,

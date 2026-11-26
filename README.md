@@ -54,3 +54,5 @@ Keep the legacy `godan.co.ke` domain and API available until a deliberate migrat
 Wajir is the fulfillment headquarters. The initial regional market is Garissa, Wajir and Mandera. Pages, trade/reseller pricing, shipping routes, delivery rates and availability must reflect real operational coverage—not invented branches, prices, stock or delivery promises.
 
 Use feature branches and pull requests. Run the applicable type checks, builds and security checks before merging.
+## Search visibility and SEO
+The storefront includes canonical URLs, structured data, regional pages for Garissa/Wajir/Mandera, trade content, robots.txt and a dynamic sitemap at `/sitemap.xml`. Before indexing, deploy the canonical domain, verify it in Google Search Console and Bing Webmaster Tools, then submit the sitemap. See [`docs/SEO_AND_INDEXING.md`](docs/SEO_AND_INDEXING.md) for the launch and monitoring checklist. SEO pages are written around real regional supply needs and must not overstate stock, routes, physical branches or delivery commitments.
