@@ -56,6 +56,13 @@ never receive Supabase service-role or Paystack secret credentials.
 
 Never commit secret values. Never use live payment credentials in CI.
 
+## Database/security audit (verified during migration)
+
+- The Supabase security advisor reports leaked-password protection disabled; enable it in Supabase Auth settings before production rollout.
+- Advisor flags 12 SECURITY DEFINER functions executable by authenticated users. Their definitions were reviewed and include role/ownership checks (admin permission checks, seller ownership, or payout self-ownership); do not revoke their execution blindly because application flows rely on them. Re-review after changes.
+- Advisor reports 18 unindexed foreign keys. This is a performance-hardening backlog; add indexes through reviewed migrations and measure query plans.
+- `marketplace_commission_settings` has RLS enabled and no policies, intentionally restricting direct access; service-role code accesses it.
+
 ## Current production blockers (verified during migration)
 
 - Classic checkout still uses the separate `api.godan.co.ke` endpoint.
