@@ -19,7 +19,7 @@ export function useCheckout() {
   const checkoutIdempotencyStorageKey = 'godan.classic.checkout.idempotency';
   const clientCheckoutFingerprint = () => {
     const raw = JSON.stringify({
-      items: cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`) ?? [],
+      items: cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`).sort() ?? [],
       billing: customer.value?.billing ?? {}, shipping: customer.value?.shipping ?? {},
       shipToDifferentAddress: orderInput.value.shipToDifferentAddress, note: orderInput.value.customerNote,
     });
