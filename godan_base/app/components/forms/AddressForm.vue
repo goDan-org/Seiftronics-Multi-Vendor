@@ -107,6 +107,7 @@ const autocomplete = (token: string) => `section-${props.addressType} ${props.ad
             :name="fieldId('country')"
             :default-value="address.country"
             :autocomplete="autocomplete('country')"
+            :required="requireDeliveryDetails"
             @change="updateShippingLocation" />
         </div>
 
