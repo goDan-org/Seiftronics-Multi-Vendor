@@ -8,7 +8,7 @@
 - Same-origin payment verification: `GET /api/marketplace/checkout/verify?reference=...`
 - New same-origin Paystack webhook: `POST /api/webhooks/paystack`
 
-Classic checkout is not yet migrated from the legacy API. Do not disable the legacy Worker until classic product ID mapping and shipping integration are verified.
+Classic checkout initialization and callback verification are migrated to same-origin Nuxt server routes on this branch. Do not disable the legacy Worker until scheduled reconciliation is moved/verified and all production tests pass.
 
 ## Storefront environment variables
 
@@ -50,11 +50,9 @@ An authorized admin must open Admin → Shipping & Delivery and add business-app
 
 ## Classic checkout migration
 
-Classic checkout still uses the legacy API. Before replacing it with same-origin server routes, verify:
-- Product/cart identifiers are actual Supabase product UUIDs or implement an explicit trusted WooCommerce-to-Supabase mapping.
-- Shipping address and selected method/rate are server-authoritative.
-- Existing orders and payment references remain recoverable.
-- A Paystack test payment completes, failed/ambiguous payment recovery is tested, and duplicate webhooks do not duplicate fulfillment.
+Classic checkout now calls same-origin `/api/checkout/initialize` and callback verification uses `/api/checkout/verify`. The Supabase cart provides product UUIDs and the server selects the active standard shipping rate for the county/town. The server validates the user, stock, server-side prices, shipping rate, payment reference and transaction amount/currency. The order-received page verifies on callback and retries verification while pending.
+
+Before production release, verify the classic path end to end with test credentials, including order creation, shipping fee, callback, webhook, inventory reservation/release, and duplicate events. The old Worker remains available for reconciliation during staged migration.
 
 ## Production verification
 
