@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const title = 'Delivery Information | SeifTronics Electronics Kenya';
+const title = 'Delivery Information | Electronics Kenya';
 const description = 'Delivery guidance for SeifTronics orders. Routes, fees and timing depend on product, destination and current availability, especially across Garissa, Wajir and Mandera.';
 useSeoMeta({ title, description, ogTitle: title, ogDescription: description });
 </script>
