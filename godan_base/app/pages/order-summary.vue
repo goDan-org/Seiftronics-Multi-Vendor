@@ -119,7 +119,7 @@ const verifyPaymentStatus = async (): Promise<void> => {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !sessionData.session?.access_token) return;
     await $fetch('/api/checkout/verify', {
-      params: { orderId: String(params.orderId) },
+      query: { orderId: String(params.orderId) },
       headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
     });
   } catch (error) {
