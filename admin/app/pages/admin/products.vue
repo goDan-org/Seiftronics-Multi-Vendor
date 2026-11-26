@@ -4,7 +4,7 @@ type Category = { id: string; name: string };
 type Product = {
   id: string; name: string; slug: string; price: number; compare_at_price: number | null;
   stock: number; status: 'draft' | 'active' | 'archived'; category_id: string | null;
-  description: string | null; created_at: string; image_urls: string[];
+  description: string | null; created_at: string; image_urls: string[]; admin_rating: number | null; admin_rating_count: number | null; admin_rating_is_sample: boolean;
 };
 const supabase = useNuxtApp().$supabase;
 const checking = ref(true), allowed = ref(false), loading = ref(false), saving = ref(false);
@@ -12,17 +12,17 @@ const message = ref(''), error = ref('');
 const products = ref<Product[]>([]), categories = ref<Category[]>([]);
 const search = ref(''), showForm = ref(false), editingId = ref<string | null>(null);
 const selectedImages = ref<File[]>([]), imagePreviews = ref<string[]>([]);
-const form = reactive({ name: '', category_id: '', description: '', price: '', compare_at_price: '', stock: '0', status: 'draft' as Product['status'] });
+const form = reactive({ name: '', category_id: '', description: '', price: '', compare_at_price: '', stock: '0', status: 'draft' as Product['status'], admin_rating: '4.7', admin_rating_count: '12' });
 const filteredProducts = computed(() => products.value.filter(p => p.name.toLowerCase().includes(search.value.toLowerCase())));
-function resetForm() { imagePreviews.value.forEach(url=>URL.revokeObjectURL(url)); imagePreviews.value=[]; selectedImages.value=[]; editingId.value=null; form.name=''; form.category_id=''; form.description=''; form.price=''; form.compare_at_price=''; form.stock='0'; form.status='draft'; }
+function resetForm() { imagePreviews.value.forEach(url=>URL.revokeObjectURL(url)); imagePreviews.value=[]; selectedImages.value=[]; editingId.value=null; form.name=''; form.category_id=''; form.description=''; form.price=''; form.compare_at_price=''; form.stock='0'; form.status='draft'; form.admin_rating='4.7'; form.admin_rating_count='12'; }
 function selectImages(event: Event) { const input=event.target as HTMLInputElement; const files=Array.from(input.files||[]); input.value=''; if(files.length>5){error.value='Choose up to 5 images at a time.';return;} const invalid=files.find(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024); if(invalid){error.value='Images must be JPG, PNG or WebP and no larger than 5 MB each.';return;} imagePreviews.value.forEach(url=>URL.revokeObjectURL(url));selectedImages.value=files;imagePreviews.value=files.map(file=>URL.createObjectURL(file));error.value=''; }
 async function uploadImages(productId:string,userId:string,files:File[]) { if(!files.length)return ''; const bucket=supabase.storage.from('product-images'); const startOrder=products.value.find(p=>p.id===productId)?.image_urls.length||0; for(let i=0;i<files.length;i++){const file=files[i];const ext=file.name.split('.').pop()?.toLowerCase()||'jpg';const path=`admin/${userId}/${productId}/${crypto.randomUUID()}.${ext}`;const {error:uploadError}=await bucket.upload(path,file,{contentType:file.type,upsert:false});if(uploadError)return uploadError.message;const {error:metaError}=await supabase.from('product_images').insert({product_id:productId,storage_path:path,alt_text:form.name.trim(),sort_order:startOrder+i});if(metaError){await bucket.remove([path]);return metaError.message;}}return ''; }
-function startEdit(p: Product) { resetForm(); editingId.value=p.id; form.name=p.name; form.category_id=p.category_id||''; form.description=p.description||''; form.price=String(p.price); form.compare_at_price=p.compare_at_price===null?'':String(p.compare_at_price); form.stock=String(p.stock); form.status=p.status; showForm.value=true; }
+function startEdit(p: Product) { resetForm(); editingId.value=p.id; form.name=p.name; form.category_id=p.category_id||''; form.description=p.description||''; form.price=String(p.price); form.compare_at_price=p.compare_at_price===null?'':String(p.compare_at_price); form.stock=String(p.stock); form.status=p.status; form.admin_rating=String(p.admin_rating ?? 4.7); form.admin_rating_count=String(p.admin_rating_count ?? 12); showForm.value=true; }
 async function loadData() {
   if (!supabase) return;
   loading.value=true; error.value='';
   const [productResult, categoryResult] = await Promise.all([
-    supabase.from('products').select('id,name,slug,price,compare_at_price,stock,status,category_id,description,created_at,product_images(storage_path,sort_order)').order('created_at',{ascending:false}),
+    supabase.from('products').select('id,name,slug,price,compare_at_price,stock,status,category_id,description,created_at,admin_rating,admin_rating_count,admin_rating_is_sample,product_images(storage_path,sort_order)').order('created_at',{ascending:false}),
     supabase.from('categories').select('id,name').order('name'),
   ]);
   if(productResult.error) error.value=productResult.error.message; else products.value=(productResult.data ?? []).map((row:any)=>({...row,image_urls:(row.product_images||[]).sort((a:any,b:any)=>a.sort_order-b.sort_order).map((img:any)=>supabase.storage.from('product-images').getPublicUrl(img.storage_path).data.publicUrl)})) as Product[];
@@ -42,7 +42,7 @@ async function saveProduct(){
   if(!supabase)return;
   error.value='';message.value='';
   const price=Number(form.price), stock=Number(form.stock), compare=form.compare_at_price===''?null:Number(form.compare_at_price);
-  if(!form.name.trim() || !Number.isFinite(price) || price<0 || !Number.isInteger(stock) || stock<0 || (compare!==null && (!Number.isFinite(compare)||compare<0))){error.value='Check product name, price and stock values.';return;}
+  if(!form.name.trim() || !Number.isFinite(Number(form.admin_rating)) || Number(form.admin_rating)<0 || Number(form.admin_rating)>5 || !Number.isInteger(Number(form.admin_rating_count)) || Number(form.admin_rating_count)<0 || !Number.isFinite(price) || price<0 || !Number.isInteger(stock) || stock<0 || (compare!==null && (!Number.isFinite(compare)||compare<0))){error.value='Check product name, price and stock values.';return;}
   const existing=editingId.value?products.value.find(p=>p.id===editingId.value):undefined;
   if(form.status==='active'&&!selectedImages.value.length&&!(existing?.image_urls?.length)){error.value='Add at least one product image before publishing.';return;}
   saving.value=true;
@@ -50,13 +50,13 @@ async function saveProduct(){
   if(!authData.user){error.value='Please sign in again.';saving.value=false;return;}
   let productId=editingId.value,saveError:any=null;
   if(editingId.value){
-    const {error:err}=await supabase.from('products').update({name:form.name.trim(),category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,status:form.status,updated_at:new Date().toISOString()}).eq('id',editingId.value);
+    const {error:err}=await supabase.from('products').update({name:form.name.trim(),category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,status:form.status,admin_rating:Number(form.admin_rating),admin_rating_count:Number(form.admin_rating_count),admin_rating_is_sample:true,updated_at:new Date().toISOString()}).eq('id',editingId.value);
     saveError=err;
   } else {
     const slugBase=form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
     const slug=slugBase+'-'+crypto.randomUUID().slice(0,8);
     const initialStatus=form.status==='active'&&selectedImages.value.length?'draft':form.status;
-    const {data:created,error:err}=await supabase.from('products').insert({seller_id:authData.user.id,name:form.name.trim(),slug,category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,stock,status:initialStatus}).select('id').single();
+    const {data:created,error:err}=await supabase.from('products').insert({seller_id:authData.user.id,name:form.name.trim(),slug,category_id:form.category_id||null,description:form.description.trim()||null,price,compare_at_price:compare,stock,status:initialStatus,admin_rating:Number(form.admin_rating),admin_rating_count:Number(form.admin_rating_count),admin_rating_is_sample:true}).select('id').single();
     saveError=err;productId=created?.id||null;
   }
   if(saveError){error.value=saveError.message;saving.value=false;return;}
@@ -68,7 +68,7 @@ async function saveProduct(){
 async function changeStatus(product:Product){
   if(!supabase)return;
   const next:Product['status']=product.status==='active'?'draft':'active';
-  if(next==='active'&&!product.image_urls?.length){error.value='Add a product image before publishing.';return;}
+  if(next==='active'&&!product.image_urls?.length){error.value='Add a product image before enabling availability.';return;} if(next==='active'&&product.stock<=0){error.value='Add stock in Inventory before enabling availability.';return;}
   const {error:editError}=await supabase.from('products').update({status:next,updated_at:new Date().toISOString()}).eq('id',product.id);
   if(editError)error.value=editError.message;else await loadData();
 }
@@ -96,7 +96,7 @@ async function changeStatus(product:Product){
         <label class="grid gap-1 text-sm">Selling price (KES)<input v-model="form.price" type="number" min="0" step="0.01" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"/></label>
         <label class="grid gap-1 text-sm">Compare-at price (KES)<input v-model="form.compare_at_price" type="number" min="0" step="0.01" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"/></label>
         <p class="rounded-lg bg-slate-950 p-3 text-sm text-slate-400 md:col-span-2">New products start with zero stock. Add inventory from the Inventory page so each stock adjustment is logged.</p>
-        <label class="grid gap-1 text-sm">Status<select v-model="form.status" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"><option value="draft">Draft</option><option value="active">Published</option><option value="archived">Archived</option></select></label>
+        <label class="grid gap-1 text-sm">Display rating (0–5)<input v-model="form.admin_rating" type="number" min="0" max="5" step="0.1" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"/></label><label class="grid gap-1 text-sm">Sample rating count<input v-model="form.admin_rating_count" type="number" min="0" step="1" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"/></label><label class="grid gap-1 text-sm">Status<select v-model="form.status" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"><option value="draft">Draft</option><option value="active">Published</option><option value="archived">Archived</option></select></label>
         <div class="grid gap-2 md:col-span-2"><label class="grid gap-1 text-sm font-medium">Product images <span class="text-xs text-slate-500 font-normal">JPG, PNG or WebP · max 5 MB each</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="selectImages" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"/></label><div v-if="editingId&&products.find(p=>p.id===editingId)?.image_urls?.length" class="flex flex-wrap gap-2"><img v-for="url in products.find(p=>p.id===editingId)?.image_urls" :key="url" :src="url" alt="Existing product image" class="h-16 w-16 rounded-lg border border-slate-700 object-cover"/></div><div v-if="imagePreviews.length" class="flex flex-wrap gap-2"><img v-for="url in imagePreviews" :key="url" :src="url" alt="Selected product image preview" class="h-16 w-16 rounded-lg border border-slate-700 object-cover"/></div></div>\n        <label class="grid gap-1 text-sm md:col-span-2">Description<textarea v-model="form.description" rows="4" maxlength="10000" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"></textarea></label>
         <div class="flex flex-wrap gap-2 md:col-span-2"><button :disabled="saving" type="submit" class="rounded-lg bg-violet-600 px-4 py-2 font-semibold disabled:opacity-50">{{saving?'Saving…':(editingId?'Update product':'Save product')}}</button><button type="button" @click="resetForm" class="rounded-lg border border-slate-700 px-4 py-2">Reset form</button></div>
       </form>
@@ -104,7 +104,7 @@ async function changeStatus(product:Product){
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 p-4"><h2 class="font-semibold">Catalog <span class="text-slate-400">({{products.length}})</span></h2><input v-model="search" placeholder="Search products…" class="w-full max-w-sm rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"/></div>
         <div v-if="loading" class="p-8 text-center text-slate-400">Loading products…</div>
         <div v-else-if="filteredProducts.length===0" class="p-8 text-center text-slate-400">No matching products. Add your first product above.</div>
-        <div v-else class="overflow-x-auto"><table class="w-full min-w-[720px] text-left text-sm"><thead class="text-slate-400"><tr><th class="p-3 font-medium">Product</th><th class="p-3 font-medium">Price</th><th class="p-3 font-medium">Stock</th><th class="p-3 font-medium">Status</th><th class="p-3 font-medium">Actions</th></tr></thead><tbody><tr v-for="p in filteredProducts" :key="p.id" class="border-t border-slate-800"><td class="p-3 font-medium"><div class="flex items-center gap-3"><img v-if="p.image_urls?.[0]" :src="p.image_urls[0]" :alt="p.name" class="h-12 w-12 rounded-lg object-cover border border-slate-200"/><div>{{p.name}}<div class="text-xs text-slate-500">{{p.slug}}</div></div></div></td><td class="p-3">KSh {{Number(p.price).toLocaleString('en-KE')}}</td><td class="p-3" :class="p.stock<5?'text-amber-300':''">{{p.stock}}</td><td class="p-3"><span class="rounded-full px-2 py-1 text-xs" :class="p.status==='active'?'bg-emerald-950 text-emerald-300':'bg-slate-800 text-slate-300'">{{p.status}}</span></td><td class="p-3"><div class="flex flex-wrap gap-2"><button @click="startEdit(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">Edit</button><button v-if="p.status!=='archived'" @click="changeStatus(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">{{p.status==='active'?'Unpublish':'Publish'}}</button></div></td></tr></tbody></table></div>
+        <div v-else class="overflow-x-auto"><table class="w-full min-w-[720px] text-left text-sm"><thead class="text-slate-400"><tr><th class="p-3 font-medium">Product</th><th class="p-3 font-medium">Price</th><th class="p-3 font-medium">Stock</th><th class="p-3 font-medium">Status</th><th class="p-3 font-medium">Actions</th></tr></thead><tbody><tr v-for="p in filteredProducts" :key="p.id" class="border-t border-slate-800"><td class="p-3 font-medium"><div class="flex items-center gap-3"><img v-if="p.image_urls?.[0]" :src="p.image_urls[0]" :alt="p.name" class="h-12 w-12 rounded-lg object-cover border border-slate-200"/><div>{{p.name}}<div class="text-xs text-slate-500">{{p.slug}}</div></div></div></td><td class="p-3">KSh {{Number(p.price).toLocaleString('en-KE')}}</td><td class="p-3" :class="p.stock<5?'text-amber-300':''">{{p.stock}}</td><td class="p-3"><span class="rounded-full px-2 py-1 text-xs" :class="p.status==='active'?'bg-emerald-950 text-emerald-300':'bg-slate-800 text-slate-300'">{{p.status}}</span></td><td class="p-3"><div class="flex flex-wrap gap-2"><button @click="startEdit(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">Edit</button><button v-if="p.status!=='archived'" @click="changeStatus(p)" class="rounded-md border border-slate-700 px-3 py-1.5 hover:border-violet-500">{{p.status==='active'?'Disable availability':'Enable availability'}}</button></div></td></tr></tbody></table></div>
       </section>
     </div>
   </main>
