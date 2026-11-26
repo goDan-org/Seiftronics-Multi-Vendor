@@ -3,7 +3,7 @@ const { items, subtotal, initialize } = useMarketplaceCart();
 const supabase = useSupabase();
 const formatPrice = (price: number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(price);
 const fullName = ref(''); const phone = ref(''); const address = ref(''); const city = ref(''); const county = ref(''); const note = ref('');
-const submitting = ref(false); const errorMessage = ref(''); const selectedMethod = ref('standard'); const quote = ref<{rateId:string;fee:number;estimatedDays:string;method:string}|null>(null); const quoting = ref(false);
+const submitting = ref(false); const errorMessage = ref(''); const checkoutIdempotencyKey = ref(''); const selectedMethod = ref('standard'); const quote = ref<{rateId:string;fee:number;estimatedDays:string;method:string}|null>(null); const quoting = ref(false);
 onMounted(initialize);
 useSeoMeta({ title: 'Marketplace Checkout | goDan', description: 'Enter delivery details and pay securely.' });
 const calculateShipping = async () => {
@@ -13,7 +13,7 @@ const calculateShipping = async () => {
   catch(err:unknown){ quote.value=null; errorMessage.value=err instanceof Error?err.message:'Shipping quote unavailable for this location.'; }
   finally { quoting.value=false; }
 };
-watch([county,city,selectedMethod],()=>{quote.value=null;});
+watch([county,city,selectedMethod,() => items.value.map(item => `${item.productId}:${item.quantity}`).join('|')],()=>{quote.value=null;checkoutIdempotencyKey.value='';});
 const pay = async () => {
   errorMessage.value = '';
   if (submitting.value) return;
@@ -21,13 +21,16 @@ const pay = async () => {
   if (!items.value.length) { errorMessage.value = 'Your cart is empty.'; return; }
   if (!quote.value || quote.value.method!==selectedMethod.value) { await calculateShipping(); if (!quote.value) return; }
   submitting.value = true;
+  if (!checkoutIdempotencyKey.value) checkoutIdempotencyKey.value = crypto.randomUUID();
   try {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !sessionData.session?.access_token) { await navigateTo('/my-account'); return; }
-    const response = await $fetch<{ authorizationUrl: string }>('/api/marketplace/checkout/initialize', {
-      method: 'POST', headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+    const response = await $fetch<{ authorizationUrl?: string; orderId: string; paid?: boolean }>('/api/marketplace/checkout/initialize', {
+      method: 'POST', headers: { Authorization: `Bearer ${sessionData.session.access_token}`, 'Idempotency-Key': checkoutIdempotencyKey.value },
       body: { items: items.value.map(({ productId, quantity }) => ({ productId, quantity })), shippingAddress: { fullName: fullName.value.trim(), phone: phone.value.trim(), address: address.value.trim(), city: city.value.trim(), county: county.value.trim() }, shippingRateId: quote.value?.rateId, shippingMethod: selectedMethod.value, customerNote: note.value.trim() },
     });
+    if (response.paid) { window.location.assign(`/order-summary/${response.orderId}`); return; }
+    if (!response.authorizationUrl) throw new Error('Payment provider returned an incomplete checkout response.');
     window.location.assign(response.authorizationUrl);
   } catch (error: unknown) { errorMessage.value = error instanceof Error ? error.message : 'Checkout could not be started. Please try again.'; }
   finally { submitting.value = false; }
