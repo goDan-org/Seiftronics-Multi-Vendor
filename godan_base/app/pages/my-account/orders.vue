@@ -10,7 +10,7 @@ type DeliveryShipment = {id:string;order_id:string;status:string;courier:string|
 type DeliveryEvent = {id:string;shipment_id:string;status:string;note:string|null;created_at:string};
 const supabase = useNuxtApp().$supabase as any;
 const loading = ref(true), errorMessage = ref('');
-const orders = ref<Order[]>([]), items = ref<Item[]>([]), payments = ref<Payment[]>([]), shipments = ref<Shipment[]>([], deliveryShipments=ref<DeliveryShipment[]>([]), deliveryEvents=ref<DeliveryEvent[]>([]);
+const orders = ref<Order[]>([]);\nconst items = ref<Item[]>([]), payments = ref<Payment[]>([]), shipments = ref<Shipment[]>([]), deliveryShipments = ref<DeliveryShipment[]>([]), deliveryEvents = ref<DeliveryEvent[]>([];
 const filter = ref('all');
 const currency = (amount:number, code='KES') => new Intl.NumberFormat('en-KE',{style:'currency',currency:code}).format(Number(amount||0));
 const filteredOrders = computed(()=>filter.value==='all'?orders.value:orders.value.filter(o=>o.status===filter.value));
