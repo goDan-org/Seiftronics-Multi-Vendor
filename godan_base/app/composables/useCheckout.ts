@@ -15,6 +15,16 @@ export function useCheckout() {
   }));
   const isProcessingOrder = useState<boolean>('isProcessingOrder', () => false);
   const checkoutError = ref<string | null>(null);
+  const checkoutIdempotencyKey = useState<string>('classicCheckoutIdempotencyKey', () => '');
+  const getCheckoutIdempotencyKey = () => {
+    if (!checkoutIdempotencyKey.value) checkoutIdempotencyKey.value = crypto.randomUUID();
+    return checkoutIdempotencyKey.value;
+  };
+  watch(() => {
+    const address = orderInput.value.shipToDifferentAddress ? customer.value.shipping : customer.value.billing;
+    const items = cart.value?.contents?.nodes?.map(item => `${item?.product?.node?.id ?? ''}:${item?.quantity ?? 0}`).join('|') ?? '';
+    return [items, address?.state, address?.city, address?.address1, address?.address2, address?.phone, address?.country, orderInput.value.customerNote];
+  }, () => { checkoutIdempotencyKey.value = ''; });
 
   const resolvePaymentMethodId = (paymentMethod: unknown): string => {
     if (typeof paymentMethod === 'string') return paymentMethod;
@@ -65,9 +75,9 @@ export function useCheckout() {
         customerNote: orderInput.value.customerNote,
       };
       const initializePayment = (accessToken: string) =>
-        $fetch<{ orderId: string; authorizationUrl: string }>('/api/checkout/initialize', {
+        $fetch<{ orderId: string; authorizationUrl?: string; paid?: boolean }>('/api/checkout/initialize', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: { Authorization: `Bearer ${accessToken}`, 'Idempotency-Key': getCheckoutIdempotencyKey() },
           body: checkoutPayload,
         });
 
@@ -87,7 +97,12 @@ export function useCheckout() {
         response = await initializePayment(refreshed.session.access_token);
       }
 
-      if (!response.authorizationUrl || !response.orderId) throw new Error('Payment provider returned an incomplete checkout response.');
+      if (!response.orderId) throw new Error('Payment provider returned an incomplete checkout response.');
+      if (response.paid) {
+        window.location.assign(`/checkout/order-received/${response.orderId}`);
+        return;
+      }
+      if (!response.authorizationUrl) throw new Error('Payment provider returned an incomplete checkout response.');
       window.location.assign(response.authorizationUrl);
     } catch (error) {
       console.error('[checkout] Could not start payment:', error);
