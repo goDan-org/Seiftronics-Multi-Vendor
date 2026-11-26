@@ -9,6 +9,7 @@ const navigation = [
  {label:'Inventory',icon:'▣',href:'/admin/inventory',group:'Store management'},
  {label:'Categories',icon:'▧',href:'/admin/categories',group:'Store management'},
  {label:'Orders',icon:'▤',href:'/admin/orders',group:'Store management'},
+ {label:'Shipping & delivery',icon:'↗',href:'/admin/shipping',group:'Store management'},
  {label:'Seller applications',icon:'♙',href:'/admin/seller-applications',group:'Marketplace'},
  {label:'Sellers',icon:'♧',href:'/admin/sellers',group:'Marketplace'},
  {label:'Customers',icon:'♧',href:'/admin/customers',group:'Marketplace'},
