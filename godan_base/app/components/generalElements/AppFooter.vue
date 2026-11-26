@@ -15,10 +15,10 @@ const { storefrontVersionInfo } = useHelpers();
       <div class="w-[42.857%] lg:w-auto">
         <div class="mb-1 font-semibold text-gray-900">{{ $t('general.information') }}</div>
         <div class="text-sm text-gray-700">
-          <a class="py-1.5 block" href="/" target="_blank">{{ $t('general.about') }}</a>
-          <a href="/" class="py-1.5 block">{{ $t('general.careers') }}</a>
-          <a href="/" class="py-1.5 block">{{ $t('general.press') }}</a>
-          <a href="/" class="py-1.5 block" rel="noreferrer">FAQ's</a>
+          <NuxtLink to="/about" class="py-1.5 block">About SeifTronics</NuxtLink>
+          <NuxtLink to="/electronics/garissa" class="py-1.5 block">Garissa County supply</NuxtLink>
+          <NuxtLink to="/electronics/mandera" class="py-1.5 block">Mandera County supply</NuxtLink>
+          <NuxtLink to="/faq" class="py-1.5 block">Frequently asked questions</NuxtLink>
         </div>
       </div>
       <div class="w-[42.857%] lg:w-auto">
@@ -27,16 +27,16 @@ const { storefrontVersionInfo } = useHelpers();
           <NuxtLink to="/products" class="py-1.5 block">{{ $t('shop.newArrivals') }}</NuxtLink>
           <NuxtLink to="/products?filter=sale[true]" class="py-1.5 block">{{ $t('shop.onSale') }}</NuxtLink>
           <NuxtLink to="/products?orderby=rating&order=ASC&filter=rating[1]" class="py-1.5 block">{{ $t('shop.topRated') }}</NuxtLink>
-          <a href="/" class="py-1.5 block">{{ $t('shop.giftCards') }}</a>
+          <NuxtLink to="/wholesale-electronics" class="py-1.5 block">Trade and bulk orders</NuxtLink>
         </div>
       </div>
       <div class="w-[42.857%] lg:w-auto">
         <div class="mb-1 font-semibold text-gray-900">{{ $t('general.customerService') }}</div>
         <div class="text-sm text-gray-700">
           <NuxtLink to="/contact" class="py-1.5 block">{{ $t('general.contactUs') }}</NuxtLink>
-          <a href="/" class="py-1.5 block">{{ $t('general.shippingReturns') }}</a>
-          <a href="/" class="py-1.5 block">{{ $t('general.privacyPolicy') }}</a>
-          <a href="/" class="py-1.5 block">{{ $t('general.termsConditions') }}</a>
+          <NuxtLink to="/shipping-delivery" class="py-1.5 block">Shipping and delivery</NuxtLink>
+          <NuxtLink to="/privacy-policy" class="py-1.5 block">{{ $t('general.privacyPolicy') }}</NuxtLink>
+          <NuxtLink to="/terms-conditions" class="py-1.5 block">{{ $t('general.termsConditions') }}</NuxtLink>
         </div>
       </div>
       <div class="w-[42.857%] lg:w-auto">
@@ -45,7 +45,7 @@ const { storefrontVersionInfo } = useHelpers();
           <NuxtLink to="/my-account/" class="py-1.5 block">{{ $t('account.myAccount') }}</NuxtLink>
           <NuxtLink to="/my-account/?tab=orders" class="py-1.5 block">{{ $t('shop.orderHistory') }}</NuxtLink>
           <NuxtLink to="/wishlist" class="py-1.5 block">{{ $t('shop.wishlist') }}</NuxtLink>
-          <a href="/" class="py-1.5 block">{{ $t('general.newsletter') }}</a>
+          <NuxtLink to="/sell" class="py-1.5 block">Become a seller</NuxtLink>
         </div>
       </div>
     </div>
