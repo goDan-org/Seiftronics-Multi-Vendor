@@ -33,7 +33,7 @@ onBeforeUnmount(() => {
 });
 
 function scheduleOrderRefresh(): void {
-  if (!isCheckoutPage.value || order.value?.status !== 'PENDING' || orderRefreshAttempts >= 30) return;
+  if (!isCheckoutPage.value || order.value?.status !== 'PENDING' || orderRefreshAttempts >= 60) return;
   orderRefreshTimer = setTimeout(() => void refreshPaymentStatus(), 3000);
 }
 
@@ -46,7 +46,7 @@ async function refreshPaymentStatus(): Promise<void> {
     return;
   }
   if (data?.status === 'pending') {
-    if (orderRefreshAttempts % 4 === 0) await verifyPaymentStatus();
+    if (orderRefreshAttempts % 6 === 0) await verifyPaymentStatus();
     scheduleOrderRefresh();
     return;
   }
