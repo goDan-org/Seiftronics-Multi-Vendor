@@ -30,7 +30,7 @@ async function signIn() {
 <template>
   <main class="login-page">
     <section class="login-card">
-      <div class="login-logo"><div class="brand-mark">gD</div><div><div class="brand-name">goDan control</div><div class="brand-caption">Marketplace operations</div></div></div>
+      <div class="login-logo"><div class="brand-mark">ST</div><div><div class="brand-name">SeifTronics Admin</div><div class="brand-caption">Marketplace operations</div></div></div>
       <h1>Welcome back</h1>
       <p class="login-subtitle">Sign in to manage your marketplace. Administrator access is verified securely against your account.</p>
       <form @submit.prevent="signIn">

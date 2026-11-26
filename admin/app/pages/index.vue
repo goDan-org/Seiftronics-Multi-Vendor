@@ -61,10 +61,10 @@ async function signOut() { await sb?.auth.signOut(); await navigateTo('/login') 
 </script>
 <template>
   <div v-if="loading" class="loading-screen">Checking your admin session…</div>
-  <div v-else-if="denied" class="access-denied"><div class="brand-mark" style="margin:0 auto 18px">gD</div><h2>Access restricted</h2><p>This account is not authorized to access goDan's administration portal.</p><button class="btn-secondary" @click="signOut">Sign out</button></div>
+  <div v-else-if="denied" class="access-denied"><div class="brand-mark" style="margin:0 auto 18px">ST</div><h2>Access restricted</h2><p>This account is not authorized to access SeifTronics administration portal.</p><button class="btn-secondary" @click="signOut">Sign out</button></div>
   <div v-else class="admin-shell">
     <aside class="admin-sidebar">
-      <div class="admin-brand"><div class="brand-mark">gD</div><div><div class="brand-name">goDan control</div><div class="brand-caption">Marketplace operations</div></div></div>
+      <div class="admin-brand"><div class="brand-mark">ST</div><div><div class="brand-name">SeifTronics Admin</div><div class="brand-caption">Marketplace operations</div></div></div>
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="sidebar-nav">
         <a v-for="item in nav.slice(0,1)" :key="item.label" class="sidebar-link active" :href="item.href"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></a>
@@ -77,14 +77,14 @@ async function signOut() { await sb?.auth.signOut(); await navigateTo('/login') 
       <nav class="sidebar-nav">
         <a v-for="item in nav.slice(5)" :key="item.label" class="sidebar-link" :href="item.href"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></a>
       </nav>
-      <div class="sidebar-bottom"><strong>goDan marketplace</strong><p>Admin access is permission checked. Financial tools are restricted to authorized staff.</p></div>
+      <div class="sidebar-bottom"><strong>SeifTronics marketplace</strong><p>Admin access is permission checked. Financial tools are restricted to authorized staff.</p></div>
     </aside>
     <main class="admin-main">
       <header class="admin-topbar">
         <div class="breadcrumb">Workspace / <b>Overview</b></div>
-        <div class="topbar-right"><a class="top-action" :href="String(config.public.storefrontUrl || 'https://godan.co.ke')" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase() || 'AD'}}</div><div><div class="user-name">{{userEmail}}</div><div class="user-role">Administrator</div></div></div></div>
+        <div class="topbar-right"><a class="top-action" :href="String(config.public.storefrontUrl || 'https://seiftronics.co.ke')" target="_blank" rel="noopener">↗ Storefront</a><button class="top-action" @click="signOut">Sign out</button><div class="user-chip"><div class="user-avatar">{{userEmail.slice(0,2).toUpperCase() || 'AD'}}</div><div><div class="user-name">{{userEmail}}</div><div class="user-role">Administrator</div></div></div></div>
       </header>
-      <div class="page-heading"><div><h1>Good day, administrator</h1><p>Here's your marketplace overview. Manage your store from one workspace.</p></div><div class="heading-actions"><a class="btn-secondary" :href="String(config.public.storefrontUrl || 'https://godan.co.ke')" target="_blank" rel="noopener">View storefront ↗</a></div></div>
+      <div class="page-heading"><div><h1>Good day, administrator</h1><p>Here's your marketplace overview. Manage your store from one workspace.</p></div><div class="heading-actions"><a class="btn-secondary" :href="String(config.public.storefrontUrl || 'https://seiftronics.co.ke')" target="_blank" rel="noopener">View storefront ↗</a></div></div>
       <div v-if="error" class="login-error">{{error}}</div>
       <section class="kpi-grid">
         <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Products in catalog</span><span class="kpi-icon">▦</span></div><div class="kpi-value">{{stats.products.toLocaleString()}}</div><div class="kpi-note">Catalog listings currently visible to backend</div></article>
@@ -105,7 +105,7 @@ async function signOut() { await sb?.auth.signOut(); await navigateTo('/login') 
       <section class="module-grid">
         <a v-for="module in modules" :key="module.title" class="module-card" :href="module.path"><div class="module-icon">{{module.icon}}</div><h3>{{module.title}}</h3><p>{{module.detail}}</p><span class="module-open">Open module ↗</span></a>
       </section>
-      <footer class="admin-footer"><span>goDan Admin Portal · Private operational interface</span><span>Secure workspace · noindex</span></footer>
+      <footer class="admin-footer"><span>SeifTronics Admin Portal · Private operational interface</span><span>Secure workspace · noindex</span></footer>
     </main>
   </div>
 </template>

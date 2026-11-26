@@ -6,9 +6,9 @@ export function useSEOFallbacks(info: ProductDetail, path: string): SeoHeadData 
   const { frontEndUrl, stripHtml, socialSeoAccounts } = useHelpers();
   const img = useImage();
 
-  const title = info.name || 'goDan';
+  const title = info.name || 'SeifTronics';
   const canonical = frontEndUrl ? `${frontEndUrl}${path}` : path;
-  const siteName = process.env.SITE_TITLE ?? 'goDan';
+  const siteName = process.env.SITE_TITLE ?? 'SeifTronics';
   const imageURL = info.image?.sourceUrl ?? '/images/placeholder.jpg';
 
   const ogImageSrc = img(imageURL, { width: 1200, height: 630, quality: 90 });
