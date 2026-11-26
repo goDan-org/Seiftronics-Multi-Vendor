@@ -12,9 +12,6 @@ on:
 jobs:
   storefront-build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: godan_base
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,7 +20,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: godan_base/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Install storefront dependencies
         run: npm ci
       - name: Type check
