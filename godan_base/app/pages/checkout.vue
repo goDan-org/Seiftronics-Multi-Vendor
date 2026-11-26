@@ -115,8 +115,10 @@ const calculateCheckoutShipping = async (): Promise<void> => {
   const county = String(address?.state ?? '').trim();
   const town = String(address?.city ?? '').trim();
   const country = String(address?.country ?? '').trim();
+  const requestId = ++shippingQuoteRequest;
   shippingQuoteError.value = '';
   shippingQuote.value = null;
+  shippingQuoteLoading.value = false;
   if (!county || !town || !country) {
     shippingQuoteError.value = 'Enter your county, town and country to calculate delivery.';
     return;
@@ -125,7 +127,6 @@ const calculateCheckoutShipping = async (): Promise<void> => {
     shippingQuoteError.value = 'Delivery is currently available in Kenya only.';
     return;
   }
-  const requestId = ++shippingQuoteRequest;
   shippingQuoteLoading.value = true;
   try {
     const result = await $fetch<CheckoutShippingQuote>('/api/shipping/quote', {
