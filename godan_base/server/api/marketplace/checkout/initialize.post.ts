@@ -1,4 +1,3 @@
-import type { PaystackResponse } from '../../../utils/commerce';
 import { createCommerceSupabase, paystackRequest, requireCommerceUser } from '../../../utils/commerce';
 
 type CheckoutLine = { productId: string; quantity: number };
@@ -75,7 +74,7 @@ export default defineEventHandler(async (event) => {
         metadata: { order_id: order.order_id, user_id: user.id },
       }),
     });
-    if (!paystack.data.authorization_url) throw new Error('Paystack returned no authorization URL.');
+    if (!paystack.data.authorization_url) throw createError({ statusCode: 502, statusMessage: 'Paystack returned an incomplete checkout response.' });
     return { authorizationUrl: paystack.data.authorization_url, reference, orderId: order.order_id };
   } catch (error) {
     // Network errors are ambiguous; preserve pending payment and reserved stock for reconciliation.
