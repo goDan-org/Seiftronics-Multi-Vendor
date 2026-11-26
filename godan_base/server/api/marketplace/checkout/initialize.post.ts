@@ -63,7 +63,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const siteUrl = String(config.public.SITE_URL || '').replace(/\/$/, '');
-  const response = await fetch('https://api.paystack.co/transaction/initialize', {
+  let response: Response;
+  try {
+    response = await fetch('https://api.paystack.co/transaction/initialize', {
     method: 'POST',
     headers: { Authorization: `Bearer ${config.paystackSecretKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -74,7 +76,13 @@ export default defineEventHandler(async (event) => {
       callback_url: `${siteUrl}/marketplace/checkout/verify`,
       metadata: { order_id: order.order_id, user_id: authData.user.id },
     }),
-  });
+    });
+  } catch (error) {
+    // The request may have reached Paystack even if this server did not receive the response.
+    // Keep the order/payment pending for verification; do not release reserved stock.
+    console.error('[marketplace checkout] Initialization outcome is ambiguous', { reference, error });
+    throw createError({ statusCode: 502, statusMessage: 'Payment initiation could not be confirmed. Do not retry immediately; contact support with your payment reference.' });
+  }
   const paystack = await response.json().catch(() => null);
   if (!response.ok || !paystack?.status || !paystack?.data?.authorization_url) {
     await supabase.from('payments').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('provider_reference', reference);
