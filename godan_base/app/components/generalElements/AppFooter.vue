@@ -47,7 +47,9 @@ const { storefrontVersionInfo } = useHelpers();
           <NuxtLink to="/my-account/" class="py-1.5 block">{{ $t('account.myAccount') }}</NuxtLink>
           <NuxtLink to="/my-account/?tab=orders" class="py-1.5 block">{{ $t('shop.orderHistory') }}</NuxtLink>
           <NuxtLink to="/wishlist" class="py-1.5 block">{{ $t('shop.wishlist') }}</NuxtLink>
-          <NuxtLink to="/sell" class="py-1.5 block">Become a seller</NuxtLink>
+          <a href="https://vendorhub.seiftronics.co.ke/apply" class="py-1.5 block">Become a seller</a>
+          <a href="https://vendorhub.seiftronics.co.ke/" class="py-1.5 block">Seller login · Vendor Hub</a>
+          <a href="https://vendorhub.seiftronics.co.ke/academy" class="py-1.5 block">Seller Academy</a>
         </div>
       </div>
     </div>
