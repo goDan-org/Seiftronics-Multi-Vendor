@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVendorAuth } from '../composables/useVendorAuth';
 definePageMeta({layout:'default'});useSeoMeta({title:'Seller profile | SeifTronics Vendor Hub'});
 const {user,supabase,loadSession}=useVendorAuth();const loading=ref(true),error=ref(''),profile=ref<any>(null),application=ref<any>(null);
 onMounted(async()=>{try{await loadSession();if(!user.value){await navigateTo('/login');return;}const [p,a]=await Promise.all([supabase.from('profiles').select('display_name,phone,avatar_url,is_seller').eq('id',user.value.id).maybeSingle(),supabase.from('seller_applications').select('business_name,contact_phone,business_description,status,review_note,created_at').eq('applicant_id',user.value.id).order('created_at',{ascending:false}).limit(1).maybeSingle()]);if(p.error)throw p.error;if(a.error)throw a.error;profile.value=p.data;application.value=a.data;}catch(e:any){error.value=e?.message||'Seller profile could not load.';}finally{loading.value=false;}});
