@@ -22,7 +22,7 @@ type ProductRow = {
   product_images?: ProductImageRow[];
 };
 
-type CategoryRow = { id: string; name: string; slug: string; parent_id: string | null };
+type CategoryRow = { id: string; name: string; slug: string; parent_id: string | null; short_description: string | null; image_url: string | null };
 
 const formatMoney = (value: number | null): string | null =>
   value === null
@@ -120,14 +120,20 @@ export const useStorefrontData = () => {
   };
 
   const getCategories = async (): Promise<ProductCategory[]> => {
-    const { data, error } = await supabase.from('categories').select('id,name,slug,parent_id').order('name');
+    const { data, error } = await supabase.from('categories').select('id,name,slug,parent_id,short_description,image_url').order('name');
     if (error) throw new Error(`Could not load product categories: ${error.message}`);
     return ((data ?? []) as CategoryRow[]).map((category) => ({
       id: category.id,
       databaseId: category.id,
       name: category.name,
       slug: category.slug,
-      image: null,
+      description: category.short_description,
+      image: category.image_url ? {
+        sourceUrl: category.image_url,
+        productCardSourceUrl: category.image_url,
+        altText: category.name,
+        title: category.name,
+      } : null,
     }));
   };
 
