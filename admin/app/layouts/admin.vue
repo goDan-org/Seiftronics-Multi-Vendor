@@ -7,6 +7,7 @@ const navigation = [
  {label:'Overview',icon:'⌂',href:'/' ,group:'Workspace'},
  {label:'SeifTronics Profile',icon:'★',href:'/admin/seiftronics-profile',group:'Workspace'},
  {label:'Products',icon:'▦',href:'/admin/products',group:'Store management'},
+ {label:'Blog studio',icon:'✎',href:'/admin/blog',group:'Store management'},
  {label:'Inventory',icon:'▣',href:'/admin/inventory',group:'Store management'},
  {label:'Categories',icon:'▧',href:'/admin/categories',group:'Store management'},
  {label:'Orders',icon:'▤',href:'/admin/orders',group:'Store management'},
