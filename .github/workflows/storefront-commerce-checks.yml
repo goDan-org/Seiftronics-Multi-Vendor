@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - feat/unified-commerce-engine
+      - fix/vendorhub-production-typechecks
   pull_request:
     branches:
       - main
