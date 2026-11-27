@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useVendorAuth } from '../composables/useVendorAuth';
+import { useVendorAuth } from '../composables/useVendorAuth';
 definePageMeta({layout:'default'});useSeoMeta({title:'Sales analytics | SeifTronics Vendor Hub'});
 const {user,loadSession,supabase}=useVendorAuth();const loading=ref(true),error=ref(''),seller=ref(false),items=ref<any[]>([]),period=ref('90');
 const filtered=computed(()=>items.value.filter(i=>{const date=new Date(i.orders?.created_at||i.created_at).getTime();if(period.value==='all')return true;return date>=Date.now()-Number(period.value)*86400000;}));
