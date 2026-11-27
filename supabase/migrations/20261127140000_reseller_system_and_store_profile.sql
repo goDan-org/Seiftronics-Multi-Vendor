@@ -115,3 +115,49 @@ create policy seiftronics_profile_admin_update on public.seiftronics_store_profi
 
 grant select on public.seiftronics_store_profile to anon, authenticated;
 grant all on public.reseller_accounts, public.reseller_customers, public.reseller_inventory, public.reseller_order_requests, public.reseller_order_request_items to authenticated;
+
+-- Server-authoritative reseller wholesale request creation; prices are never accepted from the client.
+create or replace function public.create_reseller_order_request(p_items jsonb, p_reseller_note text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_reseller uuid := auth.uid();
+  v_request_id uuid := gen_random_uuid();
+  v_line record;
+  v_product public.products%rowtype;
+  v_quantity integer;
+  v_subtotal numeric(12,2) := 0;
+begin
+  if v_reseller is null then raise exception 'Sign in to request wholesale orders'; end if;
+  if not exists (select 1 from public.reseller_accounts where user_id = v_reseller and status = 'approved') then
+    raise exception 'Approved reseller account required';
+  end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'Choose at least one wholesale product';
+  end if;
+  for v_line in select item from jsonb_array_elements(p_items) entry(item) loop
+    v_quantity := (v_line.item->>'quantity')::integer;
+    if v_quantity < 1 or v_quantity > 1000 then raise exception 'Invalid wholesale quantity'; end if;
+    select * into v_product from public.products where id=(v_line.item->>'productId')::uuid and status='active' and wholesale_enabled=true;
+    if not found then raise exception 'A product is no longer available for wholesale'; end if;
+    if v_quantity < v_product.reseller_min_quantity then raise exception 'Quantity is below the minimum for %',v_product.name; end if;
+    if v_quantity > v_product.stock then raise exception 'Insufficient stock for %',v_product.name; end if;
+    if v_product.reseller_price is null then raise exception 'Wholesale price is not configured for %',v_product.name; end if;
+    v_subtotal := v_subtotal + v_product.reseller_price * v_quantity;
+  end loop;
+  insert into public.reseller_order_requests(id,reseller_id,subtotal,reseller_note)
+  values(v_request_id,v_reseller,v_subtotal,nullif(trim(p_reseller_note),''));
+  for v_line in select item from jsonb_array_elements(p_items) entry(item) loop
+    v_quantity := (v_line.item->>'quantity')::integer;
+    select * into v_product from public.products where id=(v_line.item->>'productId')::uuid;
+    insert into public.reseller_order_request_items(request_id,product_id,product_name,unit_price,quantity)
+    values(v_request_id,v_product.id,v_product.name,v_product.reseller_price,v_quantity);
+  end loop;
+  return v_request_id;
+end;
+$$;
+revoke all on function public.create_reseller_order_request(jsonb,text) from public, anon;
+grant execute on function public.create_reseller_order_request(jsonb,text) to authenticated;
