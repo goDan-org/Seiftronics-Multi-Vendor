@@ -17,7 +17,7 @@ const links=computed(()=>profile.value?.social_links||{});
     <section v-if="profile?.return_policy" class="rounded-xl border p-4"><h2 class="font-semibold">Returns & support</h2><p class="mt-2 whitespace-pre-line text-sm leading-6">{{profile.return_policy}}</p></section>
     <section v-if="profile?.opening_hours" class="rounded-xl border p-4"><h2 class="font-semibold">Opening hours</h2><p class="mt-2 whitespace-pre-line text-sm">{{profile.opening_hours}}</p></section>
    </div>
-   <div class="mt-5 flex flex-wrap gap-3 text-sm"><a v-if="profile?.website_url" :href="profile.website_url" class="text-primary underline">Website</a><a v-for="(url,name) in links" :key="name" v-if="url" :href="url" target="_blank" rel="noopener" class="text-primary underline capitalize">{{name}}</a></div>
+   <div class="mt-5 flex flex-wrap gap-3 text-sm"><a v-if="profile?.website_url" :href="profile.website_url" class="text-primary underline">Website</a><a v-for="(socialUrl,name) in links" :key="name"  :href="socialUrl" target="_blank" rel="noopener" class="text-primary underline capitalize">{{name}}</a></div>
    <NuxtLink to="/products" class="mt-7 inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-white">Shop products</NuxtLink>
   </div>
  </section>
