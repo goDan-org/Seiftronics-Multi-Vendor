@@ -14,7 +14,7 @@ const entries=computed(()=>[
  ...(official.value?[{kind:'official' as const,key:officialKey,name:official.value.store_name||'SeifTronics Official Store',id:'Official store reseller',phone:official.value.phone||null,joined:official.value.updated_at||null,location:official.value.location||'Wajir, Kenya',logo:official.value.logo_url||null}]:[]),
  ...sellers.value.map(s=>({kind:'seller' as const,key:pinKey(s.id),name:s.display_name||'Unnamed seller',id:s.id,phone:s.phone,joined:s.created_at,location:null,logo:null}))
 ]);
-const filtered=computed(()=>entries.value.filter(s=>(s.name||'').toLowerCase().includes(search.value.toLowerCase())||s.id.toLowerCase().includes(search.value.toLowerCase())||(s.location||'').toLowerCase().includes(search.value.toLowerCase())).sort((a,b)=>Number(pinnedKeys.value.has(b.key))-Number(pinnedKeys.value.has(a.key))||Number(a.kind==='official')-Number(b.kind==='official')||((b.joined||'').localeCompare(a.joined||''))));
+const filtered=computed(()=>entries.value.filter(s=>(s.name||'').toLowerCase().includes(search.value.toLowerCase())||s.id.toLowerCase().includes(search.value.toLowerCase())||(s.location||'').toLowerCase().includes(search.value.toLowerCase())).sort((a,b)=>Number(pinnedKeys.value.has(b.key))-Number(pinnedKeys.value.has(a.key))||Number(b.kind==='official')-Number(a.kind==='official')||((b.joined||'').localeCompare(a.joined||''))));
 async function load(){
  if(!supabase)return;loading.value=true;error.value='';
  const [sellerResult,profileResult,pinResult]=await Promise.all([
