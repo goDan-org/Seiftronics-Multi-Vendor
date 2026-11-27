@@ -27,7 +27,7 @@ const productMatches = computed(() => {
 const categoryMatches = computed(() => {
   const query = normalize(searchQuery.value);
   if (!query) return [];
-  return categories.value.filter((category) => normalize(category.name).includes(query)).slice(0, 3);
+  return categories.value.filter((category) => normalize(category.name ?? '').includes(query)).slice(0, 3);
 });
 
 async function loadSuggestions() {
@@ -58,7 +58,7 @@ function submitSearch(query = searchQuery.value) {
 }
 
 function chooseCategory(category: ProductCategory) {
-  submitSearch(category.name);
+  submitSearch(category.name ?? '');
 }
 
 function reset() {
