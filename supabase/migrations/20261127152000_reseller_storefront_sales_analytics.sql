@@ -25,8 +25,8 @@ create or replace function public.capture_reseller_stock_movement() returns trig
 declare delta int; kind text;
 begin
  if tg_op='INSERT' then delta=new.quantity; kind='stock_in';
- else delta=new.quantity-old.quantity; if delta>0 then kind='stock_in'; elsif delta<0 then kind='adjustment'; else return new; end if; end if;
- insert into public.reseller_inventory_movements(reseller_id,product_id,inventory_id,quantity_delta,movement_type,note) values(new.reseller_id,new.product_id,new.id,delta,kind,case when tg_op='INSERT' then 'Opening stock' else 'Inventory adjustment' end);
+ else delta=new.quantity-old.quantity; if delta>0 then kind='stock_in'; elsif delta<0 then kind='sale'; else return new; end if; end if;
+ insert into public.reseller_inventory_movements(reseller_id,product_id,inventory_id,quantity_delta,movement_type,note) values(new.reseller_id,new.product_id,new.id,delta,kind,case when tg_op='INSERT' then 'Opening stock' when kind='sale' then 'Sale stock deduction' else 'Inventory adjustment' end);
  return new;
 end $$;
 drop trigger if exists reseller_inventory_stock_audit on public.reseller_inventory;
