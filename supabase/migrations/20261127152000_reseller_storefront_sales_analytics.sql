@@ -62,5 +62,6 @@ revoke all on function public.record_reseller_sale(jsonb,uuid,text,text,text,tex
 grant execute on function public.record_reseller_sale(jsonb,uuid,text,text,text,text) to authenticated;
 
 -- Public mini-store reads only the safe seller profile fields, never private account/KYC data.
-grant select (user_id,business_name,store_slug,store_logo_url,store_cover_url,store_bio,store_theme_color,store_whatsapp,store_delivery_info,location,contact_phone) on public.reseller_accounts to anon, authenticated;
-grant select on public.reseller_inventory to anon, authenticated;
+grant select (user_id,status,store_enabled,business_name,store_slug,store_logo_url,store_cover_url,store_bio,store_theme_color,store_whatsapp,store_delivery_info,location,contact_phone) on public.reseller_accounts to anon;
+revoke select on public.reseller_inventory from anon;
+grant select (id,reseller_id,product_id,quantity,selling_price,store_visible,store_product_description,updated_at) on public.reseller_inventory to anon;
