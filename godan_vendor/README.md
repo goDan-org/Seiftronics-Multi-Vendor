@@ -1,31 +1,43 @@
 # SeifTronics Vendor Hub
 
-Independent Nuxt 4 application for the seller portal. Deploy separately from the storefront and admin.
+Standalone seller workspace under `godan_vendor/`.
 
-## Cloudflare Pages setup
+## Local development
+```bash
+cd godan_vendor
+npm install
+npm run dev
+```
+
+## Cloudflare Pages Git integration
+Create a Pages project connected to this repository:
 - Root directory: `godan_vendor`
-- Build command: `npm run build`
-- Build output directory: `.output/public` (Nuxt Cloudflare Pages adapter may output server assets; select Nuxt preset/build instructions for SSR)
-- Production domain: `vendorhub.seiftronics.co.ke`
+- Build command: `npm run build:cloudflare`
+- Node: 20 or newer
 
-## Environment variables
-- `NUXT_PUBLIC_SUPABASE_URL` — Supabase project URL
-- `NUXT_PUBLIC_SUPABASE_ANON_KEY` — public anon/publishable key
-- `NUXT_PUBLIC_STOREFRONT_URL` — storefront URL (optional, defaults to https://seiftronics.co.ke)
+Confirm the framework preset and output folder from the first successful Cloudflare build logs. Nuxt SSR needs the supported Cloudflare/Nitro adapter; do not use static asset output if server routes are required.
 
-No secret keys are used by the Vendor Hub frontend.
+## Domain
+Attach `vendorhub.seiftronics.co.ke` after the first deployment and complete DNS verification.
 
-## Features in this initial standalone release
-- Separate responsive Vendor Hub shell, nav and dashboard
-- Supabase Auth login and registration
-- Account status and reseller approval state
-- Dashboard overview metrics for approved reseller accounts
-- Inventory listing
-- Order request history
-- Customer list
-- Storefront manager shortcut
-- Seller Academy overview
-- Vendor support and Vendor Centre shortcuts
+## Environment
+- `NUXT_PUBLIC_SUPABASE_URL`
+- `NUXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NUXT_PUBLIC_STOREFRONT_URL` (optional; defaults to https://seiftronics.co.ke)
 
-## Important
-This app reads existing reseller tables and does not replace the storefront reseller application or marketplace admin. Access remains subject to existing Supabase RLS and reseller approval. Deploy and test with the production schema before opening vendor access.
+Only public Supabase URL and anon key are used in browser code. Never add service-role keys, Paystack secret keys, or private credentials.
+
+## Current workflow
+- Authentication via Supabase Auth.
+- Seller account status/profile via `reseller_accounts`.
+- Dashboard reads `reseller_inventory`, `reseller_order_requests`, `reseller_customers`.
+- Stock restocking, storefront customization and analytics link to existing seller tools on the marketplace where write operations already exist.
+- Academy and growth pages provide resources; campaign execution is not yet connected to a campaign database.
+
+## Production checks
+1. Set Supabase redirect URLs for `vendorhub.seiftronics.co.ke` and local development.
+2. Confirm seller RLS restricts records to the signed-in vendor.
+3. Test approved, pending, rejected and logged-out states.
+4. Confirm Cloudflare Nuxt/Nitro preset, build output and server functions.
+5. Smoke-test domain, login, inventory, orders and linked seller workflows.
+6. Verify rollback deployment.

@@ -1,9 +1,12 @@
 import tailwindcss from '@tailwindcss/vite';
 export default defineNuxtConfig({
+  rootDir: process.cwd(),
+  srcDir: 'app/',
+  buildDir: '.nuxt',
   compatibilityDate: '2026-11-24',
   devServer: { host: '0.0.0.0' },
   vite: { plugins: [tailwindcss()] },
-  css: ['./assets/css/main.css'],
+  css: ['~/assets/css/main.css'],
   app: {
     head: {
       title: 'Vendor Hub | SeifTronics',
