@@ -17,6 +17,7 @@ const { isShowingSearch } = useSearching();
         <ProductSearch class="hidden sm:flex w-full max-w-xl min-w-[180px] flex-1" />
         <SearchTrigger />
         <div class="flex gap-4 items-center">
+          <NuxtLink to="/reseller" class="hidden whitespace-nowrap text-sm font-medium text-gray-600 transition hover:text-primary sm:inline">Reseller</NuxtLink>
           <SignInLink />
           <CartTrigger />
         </div>
