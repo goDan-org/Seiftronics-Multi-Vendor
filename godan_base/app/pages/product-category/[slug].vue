@@ -32,7 +32,7 @@ watch(
 );
 
 const categoryTitle = computed(() => currentCategory.value?.name ? `Shop ${currentCategory.value.name} Electronics in Kenya` : 'Shop Electronics by Category | SeifTronics');
-const categoryDescription = computed(() => currentCategory.value?.name ? `Browse ${currentCategory.value.name} products from SeifTronics. Shop electronics online for home, retail and business buyers across North Eastern Kenya, with stock and delivery subject to availability.` : 'Browse electronics by category at SeifTronics for home and business buyers in North Eastern Kenya.');
+const categoryDescription = computed(() => currentCategory.value?.description || (currentCategory.value?.name ? `Browse ${currentCategory.value.name} products from SeifTronics. Shop electronics online for home, retail and business buyers across North Eastern Kenya, with stock and delivery subject to availability.` : 'Browse electronics by category at SeifTronics for home and business buyers in North Eastern Kenya.'));
 useSeoMeta({
   title: categoryTitle,
   description: categoryDescription,
@@ -49,6 +49,13 @@ useSeoMeta({
     <Filters v-if="storeSettings.showFilters" :hide-categories="true" />
 
     <div class="w-full">
+      <section v-if="currentCategory" class="mb-6 flex flex-col gap-4 overflow-hidden rounded-xl bg-gray-50 md:flex-row md:items-center">
+        <NuxtImg v-if="currentCategory.image?.sourceUrl" :src="currentCategory.image.sourceUrl" :alt="currentCategory.image.altText || currentCategory.name || ''" class="h-40 w-full object-cover md:h-48 md:w-56" />
+        <div class="p-4 md:p-6">
+          <h1 class="text-xl font-semibold md:text-2xl">{{ currentCategory.name }}</h1>
+          <p v-if="currentCategory.description" class="mt-2 max-w-2xl text-sm text-gray-600">{{ currentCategory.description }}</p>
+        </div>
+      </section>
       <div class="flex items-center justify-between w-full gap-4 mt-8 md:gap-8">
         <ProductResultCount />
         <OrderByDropdown v-if="storeSettings.showOrderByDropdown" class="hidden md:inline-flex" />
