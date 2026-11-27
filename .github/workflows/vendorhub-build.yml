@@ -27,6 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: godan_vendor/package.json
       - run: npm install
+      - run: npm run typecheck
       - run: npm run build:cloudflare
         env:
           NUXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
