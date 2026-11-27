@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVendorAuth } from '../composables/useVendorAuth';
 definePageMeta({layout:'default'});useSeoMeta({title:'Products & inventory | SeifTronics Vendor Hub'});
 const {user,account,loadSession,supabase}=useVendorAuth();const loading=ref(true),error=ref(''),rows=ref<any[]>([]),query=ref(''),stockFilter=ref('all');
 const marketplace=String(useRuntimeConfig().public.storefrontUrl||'https://seiftronics.co.ke').replace(/\/$/,'');
