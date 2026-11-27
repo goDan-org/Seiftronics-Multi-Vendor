@@ -1,11 +1,13 @@
 import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
+const vendorRoot = fileURLToPath(new URL('.', import.meta.url));
 export default defineNuxtConfig({
-  rootDir: process.cwd(),
-  srcDir: 'app/',
-  buildDir: '.nuxt',
+  rootDir: vendorRoot,
+  srcDir: fileURLToPath(new URL('./app/', import.meta.url)),
+  buildDir: fileURLToPath(new URL('./.nuxt/', import.meta.url)),
   compatibilityDate: '2026-11-24',
   devServer: { host: '0.0.0.0' },
-  vite: { plugins: [tailwindcss()] },
+  vite: { root: vendorRoot, plugins: [tailwindcss()] },
   css: ['~/assets/css/main.css'],
   app: {
     head: {
