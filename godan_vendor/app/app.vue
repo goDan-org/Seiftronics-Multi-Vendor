@@ -11,6 +11,7 @@ const nav=[
  {label:'Promotions',to:'/promotions',icon:'✦',group:'GROW'},
  {label:'Seller Academy',to:'/academy',icon:'▣',group:'GROW'},
  {label:'Support',to:'/help',icon:'?',group:'HELP'},
+ {label:'Seller profile',to:'/profile',icon:'♙',group:'HELP'},
 ];
 const active=(to:string)=>to==='/'?route.path==='/':route.path.startsWith(to);
 onMounted(()=>loadSession());
