@@ -1,55 +1,28 @@
 <script setup lang="ts">
-const { user, account, supabase, loadSession } = useVendorAuth();
-const loading = ref(true), message = ref('');
-const metrics = reactive({ products: 0, orders: 0, customers: 0, stock: 0 });
-const links = [
-  { title: 'Manage inventory', description: 'Keep products, availability and pricing up to date.', href: '/inventory', icon: '📦' },
-  { title: 'Review orders', description: 'Stay on top of new orders and order fulfilment.', href: '/orders', icon: '🧾' },
-  { title: 'Grow your business', description: 'Learn marketplace selling skills and best practices.', href: '/academy', icon: '🎓' },
-  { title: 'Storefront settings', description: 'Manage the information customers see about your store.', href: '/storefront', icon: '🏪' }
-];
-onMounted(async () => {
-  try {
-    await loadSession();
-    if (!user.value) { await navigateTo('/login'); return; }
-    if (account.value?.status === 'approved' && supabase) {
-      const uid = user.value.id;
-      const [inv, orders, customers] = await Promise.all([
-        supabase.from('reseller_inventory').select('id,stock_quantity').eq('reseller_id', uid),
-        supabase.from('reseller_order_requests').select('id').eq('reseller_id', uid),
-        supabase.from('reseller_customers').select('id').eq('reseller_id', uid)
-      ]);
-      if (inv.error) throw inv.error;
-      if (orders.error) throw orders.error;
-      if (customers.error) throw customers.error;
-      metrics.products = inv.data?.length || 0; metrics.stock = (inv.data||[]).reduce((sum:any,row:any)=>sum+Number(row.stock_quantity||0),0);
-      metrics.orders = orders.data?.length || 0; metrics.customers = customers.data?.length || 0;
-    }
-  } catch (e:any) { message.value = e?.message || 'Could not load your vendor dashboard.'; }
-  finally { loading.value = false; }
-});
+definePageMeta({layout:'default'});
+useSeoMeta({title:'Vendor dashboard | SeifTronics',description:'Manage your SeifTronics seller business.'});
+const {user,account,supabase,loadSession}=useVendorAuth();
+const loading=ref(true),error=ref('');
+const stats=reactive({products:0,stock:0,orders:0,customers:0});
+const fmt=(n:number)=>new Intl.NumberFormat('en-KE').format(n);
+const shortcuts=[{label:'Manage inventory',detail:'Add stock, update retail prices and publish products.',href:'/reseller/inventory',icon:'▦',tone:'blue'},{label:'Track orders',detail:'Review order requests and fulfillment status.',href:'/orders',icon:'▤',tone:'violet'},{label:'Storefront',detail:'Customize your public reseller store.',href:'/reseller/store',icon:'◫',tone:'amber'},{label:'Sales analytics',detail:'See sales, revenue and profit reports.',href:'/reseller/sales',icon:'⌁',tone:'green'}];
+const gettingStarted=[{label:'Complete your vendor profile',done:!!account.value?.business_name,href:'/storefront'},{label:'Review the seller guidelines',done:false,href:'/academy'},{label:'Add products to inventory',done:stats.products>0,href:'/inventory'},{label:'Set up your storefront',done:false,href:'/storefront'}];
+onMounted(async()=>{try{await loadSession();if(!user.value){await navigateTo('/login');return;}if(account.value?.status==='approved'&&supabase){const id=user.value.id;const [inv,ord,cu]=await Promise.all([supabase.from('reseller_inventory').select('id,quantity').eq('reseller_id',id),supabase.from('reseller_order_requests').select('id').eq('reseller_id',id),supabase.from('reseller_customers').select('id').eq('reseller_id',id)]);if(inv.error)throw inv.error;if(ord.error)throw ord.error;if(cu.error)throw cu.error;stats.products=inv.data?.length||0;stats.stock=(inv.data||[]).reduce((n:any,row:any)=>n+Number(row.quantity||row.stock_quantity||0),0);stats.orders=ord.data?.length||0;stats.customers=cu.data?.length||0;}}catch(e:any){error.value=e?.message||'Dashboard could not load'}finally{loading.value=false}});
 </script>
 <template>
-  <div v-if="loading" class="py-20 text-center text-slate-500">Loading Vendor Hub…</div>
-  <div v-else-if="!user" class="mx-auto max-w-xl rounded-2xl border bg-white p-8 text-center"><h1 class="text-2xl font-bold">Vendor Hub sign in</h1><p class="mt-2 text-slate-500">Sign in to manage your SeifTronics seller account.</p><NuxtLink to="/login" class="mt-5 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white">Sign in</NuxtLink></div>
-  <div v-else class="space-y-7">
-    <section class="rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-6 py-8 text-white sm:px-9 sm:py-10">
-      <p class="text-sm font-semibold text-blue-200">SEIFTRONICS VENDOR HUB</p>
-      <h1 class="mt-2 text-3xl font-bold sm:text-4xl">Welcome{{account?.business_name ? ', '+account.business_name : ''}}</h1>
-      <p class="mt-3 max-w-2xl text-blue-100">Your vendor workspace for products, stock, orders, customers and business growth.</p>
-      <div class="mt-6 flex flex-wrap gap-3"><NuxtLink to="/inventory" class="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-blue-900">Manage products</NuxtLink><NuxtLink to="/academy" class="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-semibold text-white">Seller Academy</NuxtLink></div>
-    </section>
-    <p v-if="message" class="rounded-xl bg-rose-50 p-3 text-rose-700">{{message}}</p>
-    <section v-if="account?.status!=='approved'" class="rounded-2xl border bg-white p-6">
-      <div class="flex items-start gap-3"><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-amber-800">{{account?.status || 'Application required'}}</span></div>
-      <h2 class="mt-3 text-xl font-bold">{{account ? 'Your vendor application is under review' : 'Start selling on SeifTronics'}}</h2>
-      <p class="mt-2 text-slate-600">{{account ? 'We are reviewing your seller details. Approved vendors will be able to use the seller tools from this hub.' : 'Apply for vendor access to unlock marketplace seller tools.'}}</p>
-      <NuxtLink to="https://seiftronics.co.ke/reseller" class="mt-4 inline-flex rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white">Vendor application / account</NuxtLink>
-    </section>
-    <section v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div v-for="m in [{label:'Listed products',value:metrics.products,icon:'📦'},{label:'Stock units',value:metrics.stock,icon:'▣'},{label:'Order requests',value:metrics.orders,icon:'🧾'},{label:'Customers',value:metrics.customers,icon:'👥'}]" :key="m.label" class="rounded-2xl border bg-white p-5 shadow-sm"><div class="flex justify-between text-sm text-slate-500"><span>{{m.label}}</span><span>{{m.icon}}</span></div><p class="mt-3 text-3xl font-bold">{{m.value}}</p></div>
-    </section>
-    <section><h2 class="text-xl font-bold">Your workspace</h2><p class="mt-1 text-sm text-slate-500">Choose a tool to get started.</p><div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><NuxtLink v-for="item in links" :key="item.href" :to="item.href" class="group rounded-2xl border bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"><span class="text-2xl">{{item.icon}}</span><h3 class="mt-3 font-bold group-hover:text-blue-700">{{item.title}} ↗</h3><p class="mt-2 text-sm leading-6 text-slate-500">{{item.description}}</p></NuxtLink></div></section>
-    <section class="rounded-2xl border bg-white p-5"><h2 class="font-bold">Need help?</h2><p class="mt-1 text-sm text-slate-500">Visit Vendor Centre for onboarding and marketplace guidance.</p><NuxtLink to="https://seiftronics.co.ke/vendor-center" class="mt-3 inline-block text-sm font-semibold text-blue-700">Open Vendor Centre →</NuxtLink></section>
-  </div>
+<div class="space-y-6">
+<div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-[.16em] text-blue-700">Seller workspace</p><h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Dashboard</h1><p class="mt-2 text-sm text-slate-500">Overview of your store and next steps.</p></div><NuxtLink to="/academy" class="inline-flex rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold shadow-sm">Seller Academy ↗</NuxtLink></div>
+<div v-if="loading" class="rounded-2xl border bg-white p-8 text-center text-slate-500">Loading your workspace…</div>
+<div v-else-if="!user" class="rounded-2xl border bg-white p-8 text-center"><h2 class="text-xl font-bold">Sign in to your Vendor Hub</h2><NuxtLink to="/login" class="mt-4 inline-flex rounded-xl bg-blue-800 px-5 py-3 text-white">Sign in</NuxtLink></div>
+<div v-else class="space-y-6">
+<div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#071c3c] via-[#103a7b] to-[#1d5fd0] p-6 text-white sm:p-8"><div class="relative z-10 max-w-2xl"><p class="text-xs font-bold uppercase tracking-[.16em] text-blue-200">SEIFTRONICS VENDOR HUB</p><h2 class="mt-2 text-2xl font-extrabold sm:text-3xl">Welcome{{account?.business_name?', '+account.business_name:''}}</h2><p class="mt-3 text-sm leading-6 text-blue-100">Your seller workspace brings inventory, customer orders, storefront tools and learning resources together.</p><div class="mt-5 flex flex-wrap gap-2"><NuxtLink to="/inventory" class="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-blue-900">Manage products</NuxtLink><NuxtLink to="/orders" class="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-semibold">View orders</NuxtLink></div></div><div class="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full border border-white/10 bg-white/5"></div><div class="pointer-events-none absolute -bottom-20 right-24 h-44 w-44 rounded-full border border-white/10"></div></div>
+<p v-if="error" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{{error}}</p>
+<div v-if="account?.status!=='approved'" class="rounded-2xl border border-amber-200 bg-white p-5 sm:p-6"><div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-amber-800">{{account?.status||'Vendor application'}}</span><NuxtLink to="https://seiftronics.co.ke/reseller" class="text-sm font-bold text-blue-700">Vendor application ↗</NuxtLink></div><h2 class="mt-3 text-lg font-bold">{{account?'Your application is being reviewed':'Start selling on SeifTronics'}}</h2><p class="mt-2 text-sm leading-6 text-slate-600">{{account?'Vendor access will unlock once your application is approved.':'Apply for vendor access to unlock product, stock, order and storefront tools.'}}</p><div class="mt-4 flex flex-wrap gap-2"><NuxtLink to="https://seiftronics.co.ke/reseller" class="rounded-xl bg-blue-800 px-4 py-2.5 text-sm font-bold text-white">Vendor application / account</NuxtLink><NuxtLink to="/academy" class="rounded-xl border px-4 py-2.5 text-sm font-semibold">Seller learning</NuxtLink></div></div>
+<div v-else>
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><div v-for="m in [{label:'Products listed',value:stats.products,icon:'▦'},{label:'Units in stock',value:stats.stock,icon:'▣'},{label:'Order requests',value:stats.orders,icon:'▤'},{label:'Customers',value:stats.customers,icon:'♙'}]" :key="m.label" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">{{m.label}}</span><span class="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-lg">{{m.icon}}</span></div><p class="mt-3 text-3xl font-extrabold">{{fmt(m.value)}}</p><p class="mt-1 text-xs text-slate-400">Your account totals</p></div></div>
+<div class="grid gap-5 xl:grid-cols-[1.6fr_1fr]"><section><div class="mb-3 flex items-center justify-between"><h2 class="font-bold">Your tools</h2><NuxtLink to="/inventory" class="text-sm font-semibold text-blue-700">All tools →</NuxtLink></div><div class="grid gap-3 sm:grid-cols-2"><NuxtLink v-for="s in shortcuts" :key="s.href" :to="s.href" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"><span class="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-xl text-blue-800">{{s.icon}}</span><h3 class="mt-3 font-bold">{{s.label}} ↗</h3><p class="mt-1 text-sm leading-5 text-slate-500">{{s.detail}}</p></NuxtLink></div></section>
+<section class="rounded-2xl border border-slate-200 bg-white p-5"><h2 class="font-bold">Seller checklist</h2><p class="mt-1 text-sm text-slate-500">A few steps to keep your shop ready.</p><div class="mt-4 space-y-3"><NuxtLink v-for="task in gettingStarted" :key="task.label" :to="task.href" class="flex items-center gap-3"><span class="grid h-6 w-6 place-items-center rounded-full border text-xs" :class="task.done?'border-emerald-200 bg-emerald-50 text-emerald-700':'border-slate-200 text-slate-400'">{{task.done?'✓':'·'}}</span><span class="text-sm" :class="task.done?'text-slate-400 line-through':'font-medium'">{{task.label}}</span><span class="ml-auto text-slate-400">›</span></NuxtLink></div><NuxtLink to="/help" class="mt-5 block rounded-xl bg-slate-50 p-3 text-sm font-semibold text-blue-800">Need help? Contact seller support →</NuxtLink></section></div>
+</div>
+</div>
+</div>
 </template>
