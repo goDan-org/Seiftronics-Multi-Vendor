@@ -8,6 +8,7 @@ type Category = {
   parent_id: string | null;
   short_description: string | null;
   image_url: string | null;
+  secondary_image_url: string | null;
 };
 
 const supabase = useNuxtApp().$supabase as any;
@@ -23,12 +24,18 @@ const showForm = ref(false);
 const selectedImage = ref<File | null>(null);
 const imagePreview = ref<string | null>(null);
 const removeImage = ref(false);
+const selectedImage2 = ref<File | null>(null);
+const imagePreview2 = ref<string | null>(null);
+const removeImage2 = ref(false);
 const form = reactive({ name: '', parent_id: '', short_description: '' });
 
 function clearPreview() {
   if (imagePreview.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview.value);
   imagePreview.value = null;
   selectedImage.value = null;
+  if (imagePreview2.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview2.value);
+  imagePreview2.value = null;
+  selectedImage2.value = null;
 }
 
 function resetForm() {
@@ -47,7 +54,9 @@ function editCategory(category: Category) {
   form.parent_id = category.parent_id || '';
   form.short_description = category.short_description || '';
   imagePreview.value = category.image_url;
+  imagePreview2.value = category.secondary_image_url;
   removeImage.value = false;
+  removeImage2.value = false;
   showForm.value = true;
 }
 
@@ -67,6 +76,27 @@ function selectImage(event: Event) {
   error.value = '';
 }
 
+function selectImage2(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0] || null;
+  input.value = '';
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    error.value = 'Category images must be JPG, PNG or WebP and no larger than 5 MB each.';
+    return;
+  }
+  if (imagePreview2.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview2.value);
+  selectedImage2.value = file;
+  imagePreview2.value = URL.createObjectURL(file);
+  removeImage2.value = false;
+  error.value = '';
+}
+function clearCategoryImage2() {
+  if (imagePreview2.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview2.value);
+  imagePreview2.value = null;
+  selectedImage2.value = null;
+  removeImage2.value = true;
+}
 function clearCategoryImage() {
   clearPreview();
   removeImage.value = true;
@@ -89,7 +119,7 @@ async function load() {
   loading.value = true;
   const { data, error: loadError } = await supabase
     .from('categories')
-    .select('id,name,slug,parent_id,short_description,image_url')
+    .select('id,name,slug,parent_id,short_description,image_url,secondary_image_url')
     .order('name');
   if (loadError) error.value = loadError.message;
   else categories.value = (data || []) as Category[];
@@ -139,6 +169,7 @@ async function save() {
     parent_id: form.parent_id || null,
     short_description: description || null,
     ...(removeImage.value ? { image_url: null } : {}),
+    ...(removeImage2.value ? { secondary_image_url: null } : {}),
   };
   let categoryId = editingId.value;
   let saveError: any = null;
@@ -180,6 +211,26 @@ async function save() {
     }
   }
 
+  if (selectedImage2.value) {
+    const uploaded = await uploadCategoryImage(categoryId, selectedImage2.value);
+    if (uploaded.error || !uploaded.url) {
+      error.value = `Category saved, but second image upload failed: ${uploaded.error || 'No image URL returned'}`;
+      editingId.value = categoryId;
+      showForm.value = true;
+      await load();
+      saving.value = false;
+      return;
+    }
+    const { error: imageSaveError } = await supabase.from('categories').update({ secondary_image_url: uploaded.url }).eq('id', categoryId);
+    if (imageSaveError) {
+      error.value = `Second image uploaded, but its category link could not be saved: ${imageSaveError.message}`;
+      editingId.value = categoryId;
+      showForm.value = true;
+      await load();
+      saving.value = false;
+      return;
+    }
+  }
   notice.value = editingId.value ? 'Category updated.' : 'Category created.';
   showForm.value = false;
   resetForm();
@@ -235,6 +286,19 @@ async function save() {
             <button type="button" @click="clearCategoryImage" class="rounded-md border border-slate-700 px-3 py-2 text-sm hover:border-rose-500">Remove image</button>
           </div>
           <p v-else class="text-xs text-slate-500">{{ removeImage ? 'The current category image will be removed.' : 'No category image selected. The storefront will use its default image.' }}</p>
+
+          <div class="rounded-xl border border-dashed border-slate-700 p-3">
+            <div class="mb-2 flex items-center justify-between"><span class="text-sm font-semibold">Supporting image (optional)</span><span class="text-xs text-slate-500">2 of 2</span></div>
+            <label v-if="!imagePreview2" class="flex h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg bg-slate-950 text-slate-400 hover:bg-slate-950/80">
+              <span class="text-2xl text-violet-300">＋</span><span class="text-sm">Add second category photo</span><span class="text-xs">JPG, PNG or WebP · up to 5 MB</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" @change="selectImage2" class="sr-only" />
+            </label>
+            <div v-else class="relative overflow-hidden rounded-lg">
+              <img :src="imagePreview2" alt="Supporting category photo preview" class="h-36 w-full rounded-lg object-cover" />
+              <button type="button" @click="clearCategoryImage2" class="absolute right-2 top-2 rounded-full bg-slate-950/80 px-3 py-1.5 text-xs text-white hover:bg-rose-700">Remove second image</button>
+            </div>
+            <p v-if="removeImage2" class="mt-2 text-xs text-amber-300">Second image will be removed when saved.</p>
+          </div>
         </div>
 
         <div class="flex gap-2 sm:col-span-2">
