@@ -72,6 +72,7 @@ onMounted(load);
                 {title:'My products',desc:'Create and manage listings',to:'/products'},
                 {title:'Marketplace orders',desc:'View orders containing your products',to:'/orders'},
                 {title:'Earnings',desc:'Ledger and payout history',to:'/earnings'},
+                {title:'Sales analytics',desc:'Paid orders and top products',to:'/analytics'},
                 {title:'Seller profile',desc:'Business account information',to:'/profile'}
               ]" :key="tool.to" :to="tool.to" class="rounded-xl border p-4 hover:border-blue-300 hover:bg-blue-50">
                 <h3 class="font-bold">{{ tool.title }} →</h3>
