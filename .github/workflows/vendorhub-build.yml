@@ -1,0 +1,34 @@
+name: Vendor Hub build check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'godan_vendor/**'
+      - '.github/workflows/vendorhub-build.yml'
+  push:
+    branches:
+      - 'feat/vendorhub-jumia-inspired-v2'
+    paths:
+      - 'godan_vendor/**'
+      - '.github/workflows/vendorhub-build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: godan_vendor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: godan_vendor/package.json
+      - run: npm install
+      - run: npm run build:cloudflare
+        env:
+          NUXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: public-build-placeholder
+          NUXT_PUBLIC_STOREFRONT_URL: https://seiftronics.co.ke
