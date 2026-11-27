@@ -8,7 +8,7 @@ on:
       - '.github/workflows/vendorhub-build.yml'
   push:
     branches:
-      - 'feat/vendorhub-jumia-inspired-v2'
+      - main
     paths:
       - 'godan_vendor/**'
       - '.github/workflows/vendorhub-build.yml'
