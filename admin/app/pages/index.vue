@@ -7,6 +7,7 @@ const error = ref('')
 const userEmail = ref('')
 const stats = ref({ products: 0, orders: 0, pending: 0, paidPayments: 0 })
 const modules = [
+  { title: 'SeifTronics Profile', detail: 'Edit the official store profile, contacts and public information', path: '/admin/seiftronics-profile', icon: '★', group: 'Marketplace' },
   { title: 'Product catalog', detail: 'Create and manage marketplace listings', path: '/admin/products', icon: '▦', group: 'Store' },
   { title: 'Inventory', detail: 'Stock levels and inventory controls', path: '/admin/inventory', icon: '▣', group: 'Store' },
   { title: 'Categories', detail: 'Manage product categories', path: '/admin/categories', icon: '▧', group: 'Store' },
@@ -21,6 +22,7 @@ const modules = [
 ]
 const nav = [
   {label:'Overview',icon:'⌂',active:true,href:'/' },
+  {label:'SeifTronics Profile',icon:'★',href:'/admin/seiftronics-profile'},
   {label:'Products',icon:'▦',href:'/admin/products'},
   {label:'Inventory',icon:'▣',href:'/admin/inventory'},
   {label:'Categories',icon:'▧',href:'/admin/categories'},
