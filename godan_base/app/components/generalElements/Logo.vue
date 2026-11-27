@@ -7,7 +7,7 @@ const { siteName } = useAppConfig();
     <img
       src="/seiftronics-wordmark.svg"
       alt="SeifTronics"
-      class="block h-8 w-auto max-w-full"
+      class="block h-10 w-auto max-w-full"
     />
   </NuxtLink>
 </template>
