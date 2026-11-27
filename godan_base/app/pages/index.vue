@@ -1,6 +1,12 @@
 <script lang="ts" setup>
 const { siteName, description, shortDescription, siteImage } = useAppConfig();
 const { getCategories, getProducts } = useStorefrontData();
+const blogSupabase = useNuxtApp().$supabase as any;
+const { data: editorialPosts } = await useAsyncData('home-editorial-posts', async () => {
+  const { data, error } = await blogSupabase.from('blog_posts').select('id,title,slug,excerpt,category,cover_image_url,published_at').eq('status','published').order('published_at',{ascending:false}).limit(3);
+  if (error) { console.warn('Home editorial feed unavailable', error); return []; }
+  return data || [];
+});
 
 const [{ data: categoriesData }, { data: productsData }] = await Promise.all([
   useAsyncData('home-categories', () => getCategories()),
@@ -95,6 +101,23 @@ useSeoMeta({
       </div>
       <NuxtLink to="/wholesale-electronics" class="mt-5 inline-flex font-semibold text-primary">Wholesale and bulk electronics sourcing →</NuxtLink>
     </section>
+
+    <section v-if="editorialPosts?.length" class="container my-16">
+      <header class="mb-6 flex items-end justify-between gap-3">
+        <div><p class="text-sm font-semibold uppercase tracking-wide text-primary">SeifTronics Journal</p><h2 class="mt-1 text-2xl font-bold">Learn before you buy</h2><p class="mt-2 text-gray-600">Useful electronics advice, buying guides and business insights.</p></div>
+        <NuxtLink to="/blog" class="shrink-0 font-semibold text-primary">All articles →</NuxtLink>
+      </header>
+      <div class="grid gap-4 md:grid-cols-3">
+        <article v-for="article in editorialPosts" :key="article.id" class="overflow-hidden rounded-xl border bg-white transition hover:-translate-y-1 hover:shadow-md">
+          <NuxtLink :to="`/blog/${article.slug}`" class="block h-full">
+            <img v-if="article.cover_image_url" :src="article.cover_image_url" :alt="article.title" loading="lazy" class="h-48 w-full object-cover" />
+            <div class="p-4"><p class="text-xs font-semibold uppercase tracking-wide text-amber-700">{{ article.category }}</p><h3 class="mt-2 font-bold leading-snug">{{ article.title }}</h3><p v-if="article.excerpt" class="mt-2 line-clamp-3 text-sm text-gray-600">{{ article.excerpt }}</p><span class="mt-4 inline-block text-sm font-semibold text-primary">Read article →</span></div>
+          </NuxtLink>
+        </article>
+      </div>
+      <div class="mt-5 flex flex-wrap gap-3"><NuxtLink to="/blog" class="rounded-lg border px-4 py-2 font-semibold">Explore tech guides</NuxtLink><NuxtLink to="/wholesale-electronics" class="rounded-lg bg-primary px-4 py-2 font-semibold text-white">Business & wholesale tips</NuxtLink></div>
+    </section>
+
 
     <section v-if="popularProducts" class="container my-16">
       <div class="flex items-end justify-between">
