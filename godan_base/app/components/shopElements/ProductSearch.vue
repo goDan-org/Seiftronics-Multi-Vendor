@@ -10,6 +10,7 @@ const products = ref<Product[]>([]);
 const categories = ref<ProductCategory[]>([]);
 const loaded = ref(false);
 const popularSearches = ['TV', 'Laptop', 'Headphones', 'Power bank'];
+const handleFocusOut = (event: FocusEvent) => { const current = event.currentTarget as HTMLElement | null; const next = event.relatedTarget as Node | null; if (!current || !next || !current.contains(next)) isOpen.value = false; };
 
 const normalize = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, ' ');
 const productMatches = computed(() => {
@@ -26,7 +27,7 @@ const productMatches = computed(() => {
 const categoryMatches = computed(() => {
   const query = normalize(searchQuery.value);
   if (!query) return [];
-  return categories.value.filter((category) => normalize(category.name).includes(query)).slice(0, 3);
+  return categories.value.filter((category) => normalize(category.name ?? '').includes(query)).slice(0, 3);
 });
 
 async function loadSuggestions() {
@@ -57,7 +58,7 @@ function submitSearch(query = searchQuery.value) {
 }
 
 function chooseCategory(category: ProductCategory) {
-  submitSearch(category.name);
+  submitSearch(category.name ?? '');
 }
 
 function reset() {
@@ -80,7 +81,7 @@ watch(searchQuery, (value) => {
     role="search"
     @submit.prevent="submitSearch()"
     @focusin="isOpen = true; loadSuggestions()"
-    @focusout="(event) => { if (!(event.relatedTarget instanceof HTMLElement) || !event.currentTarget.contains(event.relatedTarget)) isOpen = false }"
+    @focusout="handleFocusOut""
   >
     <div class="group flex h-11 w-full items-center overflow-hidden rounded-full border border-gray-200 bg-gray-50 transition focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/10 hover:border-gray-300">
       <Icon name="ion:search-outline" size="20" class="ml-4 shrink-0 text-gray-400 transition group-focus-within:text-primary" />

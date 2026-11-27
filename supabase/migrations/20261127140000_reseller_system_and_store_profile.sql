@@ -113,7 +113,8 @@ create policy seiftronics_profile_public_read on public.seiftronics_store_profil
 drop policy if exists seiftronics_profile_admin_update on public.seiftronics_store_profile;
 create policy seiftronics_profile_admin_update on public.seiftronics_store_profile for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
-grant select on public.seiftronics_store_profile to anon, authenticated;\ngrant insert, update on public.seiftronics_store_profile to authenticated;
+grant select on public.seiftronics_store_profile to anon, authenticated;
+grant insert, update on public.seiftronics_store_profile to authenticated;
 grant all on public.reseller_accounts, public.reseller_customers, public.reseller_inventory, public.reseller_order_requests, public.reseller_order_request_items to authenticated;
 
 -- Server-authoritative reseller wholesale request creation; prices are never accepted from the client.

@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
-  const body = await readBody<{ county?: string; town?: string; method?: string }>(event);
+  const body = await readBody<{ county?: string; town?: string; method?: string; subtotal?: number }>(event);
   const county = String(body?.county || '').trim();
   const town = String(body?.town || '').trim();
   const method = String(body?.method || 'standard').trim();
