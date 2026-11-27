@@ -1,0 +1,8 @@
+<script setup lang="ts">
+const { signIn, busy, authError } = useVendorAuth();
+const email=ref(''), password=ref('');
+const route=useRoute();
+const registered=computed(()=>route.query.registered==='1');
+async function submit(){ try { await signIn(email.value,password.value); } catch {} }
+</script>
+<template><div class="mx-auto max-w-md rounded-3xl border bg-white p-6 shadow-sm sm:p-8"><NuxtLink to="/" class="text-sm font-semibold text-blue-700">← Vendor Hub</NuxtLink><h1 class="mt-4 text-2xl font-bold">Sign in to your vendor account</h1><p class="mt-2 text-sm text-slate-500">Use your SeifTronics account credentials.</p><p v-if="registered" class="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">Account created. Sign in after completing email confirmation if required.</p><p v-if="authError" class="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{{authError}}</p><form class="mt-5 space-y-4" @submit.prevent="submit"><label class="block text-sm font-medium">Email<input v-model="email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border px-3 py-3 outline-none focus:border-blue-600"/></label><label class="block text-sm font-medium">Password<input v-model="password" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-xl border px-3 py-3 outline-none focus:border-blue-600"/></label><button :disabled="busy" class="w-full rounded-xl bg-blue-700 py-3 font-semibold text-white">{{busy?'Signing in…':'Sign in'}}</button></form><p class="mt-5 text-sm text-slate-500">New to selling? <NuxtLink to="/register" class="font-semibold text-blue-700">Create an account</NuxtLink> or apply from the marketplace.</p></div></template>
