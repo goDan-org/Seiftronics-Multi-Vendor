@@ -304,6 +304,16 @@ onMounted(() => {
   if (!shouldSkipStockRefresh.value) void refreshStockStatus();
 });
 
+const officialStoreProfile = ref<any>(null);
+onMounted(async () => {
+  try {
+    const supabase = useNuxtApp().$supabase as any;
+    if (!supabase) return;
+    const { data } = await supabase.from('seiftronics_store_profile').select('store_name,logo_url,location,description').eq('id', true).maybeSingle();
+    officialStoreProfile.value = data;
+  } catch { /* Store profile is optional until its migration is deployed. */ }
+});
+
 const stockStatus = computed(() => {
   if (isVariableProduct.value) {
     return activeVariation.value?.stockStatus ?? product.value?.stockStatus ?? StockStatusEnum.OutOfStock;
@@ -371,6 +381,16 @@ const addToCartLoading = computed(() => (isOptimisticCartMode.value ? false : is
           </div>
 
           <div class="mb-8 font-light prose" v-html="product.shortDescription || product.description"></div>
+
+          <NuxtLink to="/store/seiftronics" class="my-5 flex items-center gap-3 rounded-xl border border-gray-200 p-4 transition hover:border-primary hover:shadow-sm">
+            <NuxtImg v-if="officialStoreProfile?.logo_url" :src="officialStoreProfile.logo_url" alt="SeifTronics official store logo" class="h-12 w-12 rounded-lg object-contain" />
+            <div v-else class="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 font-bold text-primary">ST</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 font-semibold">{{ officialStoreProfile?.store_name || 'SeifTronics' }} <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">Official store ✓</span></div>
+              <div class="text-xs text-gray-500">{{ officialStoreProfile?.location || 'Wajir, Kenya' }}</div>
+              <div class="text-sm text-primary">Visit official store →</div>
+            </div>
+          </NuxtLink>
 
           <hr class="border-gray-300" />
 
