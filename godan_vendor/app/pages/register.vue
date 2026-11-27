@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVendorAuth } from '../composables/useVendorAuth';
 const { signUp, busy, authError } = useVendorAuth();
 const name=ref(''), email=ref(''), password=ref('');
 async function submit(){try{await signUp(email.value,password.value,name.value)}catch{}}
