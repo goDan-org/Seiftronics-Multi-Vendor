@@ -65,3 +65,14 @@ grant execute on function public.record_reseller_sale(jsonb,uuid,text,text,text,
 grant select (user_id,status,store_enabled,business_name,store_slug,store_logo_url,store_cover_url,store_bio,store_theme_color,store_whatsapp,store_delivery_info,location,contact_phone) on public.reseller_accounts to anon;
 revoke select on public.reseller_inventory from anon;
 grant select (id,reseller_id,product_id,quantity,selling_price,store_visible,store_product_description,updated_at) on public.reseller_inventory to anon;
+
+-- Public reseller logos and banners; each reseller can manage only their own folder.
+insert into storage.buckets(id,name,public) values('reseller-store-assets','reseller-store-assets',true) on conflict(id) do update set public=true;
+drop policy if exists reseller_store_assets_public_read on storage.objects;
+create policy reseller_store_assets_public_read on storage.objects for select to anon,authenticated using(bucket_id='reseller-store-assets');
+drop policy if exists reseller_store_assets_owner_insert on storage.objects;
+create policy reseller_store_assets_owner_insert on storage.objects for insert to authenticated with check(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists reseller_store_assets_owner_update on storage.objects;
+create policy reseller_store_assets_owner_update on storage.objects for update to authenticated using(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text) with check(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists reseller_store_assets_owner_delete on storage.objects;
+create policy reseller_store_assets_owner_delete on storage.objects for delete to authenticated using(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text);
