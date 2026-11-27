@@ -14,6 +14,7 @@ const navigation = [
  {label:'Seller applications',icon:'♙',href:'/admin/seller-applications',group:'Marketplace'},
  {label:'Sellers',icon:'♧',href:'/admin/sellers',group:'Marketplace'},
  {label:'Reseller operations',icon:'♧',href:'/admin/resellers',group:'Marketplace'},
+ {label:'Wholesale catalogue',icon:'▦',href:'/admin/wholesale',group:'Marketplace'},
  {label:'Customers',icon:'♧',href:'/admin/customers',group:'Marketplace'},
  {label:'Payments',icon:'₦',href:'/admin/payments',group:'Finance & control'},
  {label:'Payouts',icon:'↗',href:'/admin/payouts',group:'Finance & control'},
