@@ -76,3 +76,20 @@ drop policy if exists reseller_store_assets_owner_update on storage.objects;
 create policy reseller_store_assets_owner_update on storage.objects for update to authenticated using(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text) with check(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text);
 drop policy if exists reseller_store_assets_owner_delete on storage.objects;
 create policy reseller_store_assets_owner_delete on storage.objects for delete to authenticated using(bucket_id='reseller-store-assets' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- Atomic restocking: quantities add to existing stock instead of silently replacing it.
+create or replace function public.reseller_restock_inventory(p_product_id uuid,p_quantity integer,p_cost_price numeric,p_selling_price numeric)
+returns uuid language plpgsql security definer set search_path=public as $$
+declare uid uuid:=auth.uid(); inventory_id uuid;
+begin
+ if uid is null or not exists(select 1 from public.reseller_accounts where user_id=uid and status='approved') then raise exception 'Approved reseller account required'; end if;
+ if p_quantity<1 or p_quantity>100000 or p_cost_price<0 or p_selling_price<0 then raise exception 'Invalid restock values'; end if;
+ if not exists(select 1 from public.products where id=p_product_id and status='active' and wholesale_enabled=true) then raise exception 'Product is not available for reseller purchasing'; end if;
+ insert into public.reseller_inventory(reseller_id,product_id,quantity,cost_price,selling_price,updated_at)
+ values(uid,p_product_id,p_quantity,p_cost_price,p_selling_price,now())
+ on conflict(reseller_id,product_id) do update set quantity=public.reseller_inventory.quantity+excluded.quantity,cost_price=excluded.cost_price,selling_price=excluded.selling_price,updated_at=now()
+ returning id into inventory_id;
+ return inventory_id;
+end $$;
+revoke all on function public.reseller_restock_inventory(uuid,integer,numeric,numeric) from public,anon;
+grant execute on function public.reseller_restock_inventory(uuid,integer,numeric,numeric) to authenticated;
