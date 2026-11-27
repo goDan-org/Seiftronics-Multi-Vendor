@@ -20,7 +20,7 @@ async function save(){
  saving.value=true;error.value='';notice.value='';
  try{
   const {data:user}=await sb.auth.getUser(); if(!user.user)throw new Error('Please sign in again.');
-  const payload={id:true,...fields,social_links:{facebook:fields.facebook,instagram:fields.instagram,tiktok:fields.tiktok},updated_at:new Date().toISOString(),updated_by:user.user.id};
+  const payload={id:true,store_name:fields.store_name,description:fields.description,logo_url:fields.logo_url,cover_image_url:fields.cover_image_url,phone:fields.phone,whatsapp:fields.whatsapp,email:fields.email,location:fields.location,delivery_information:fields.delivery_information,return_policy:fields.return_policy,opening_hours:fields.opening_hours,website_url:fields.website_url,social_links:{facebook:fields.facebook,instagram:fields.instagram,tiktok:fields.tiktok},updated_at:new Date().toISOString(),updated_by:user.user.id};
   const {error:saveError}=await sb.from('seiftronics_store_profile').upsert(payload,{onConflict:'id'}); if(saveError)throw saveError;
   notice.value='Official store profile saved.';
  }catch(e:any){error.value=e?.message||'Save failed. Confirm admin access and migration.'}
