@@ -33,9 +33,6 @@ function clearPreview() {
   if (imagePreview.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview.value);
   imagePreview.value = null;
   selectedImage.value = null;
-  if (imagePreview2.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview2.value);
-  imagePreview2.value = null;
-  selectedImage2.value = null;
 }
 
 function resetForm() {
@@ -98,7 +95,9 @@ function clearCategoryImage2() {
   removeImage2.value = true;
 }
 function clearCategoryImage() {
-  clearPreview();
+  if (imagePreview.value?.startsWith('blob:')) URL.revokeObjectURL(imagePreview.value);
+  imagePreview.value = null;
+  selectedImage.value = null;
   removeImage.value = true;
 }
 
