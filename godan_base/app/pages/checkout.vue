@@ -132,7 +132,7 @@ const calculateCheckoutShipping = async (): Promise<void> => {
   try {
     const result = await $fetch<CheckoutShippingQuote>('/api/shipping/quote', {
       method: 'POST',
-      body: { county, town, method: 'standard' },
+      body: { county, town, method: 'standard', subtotal: Number(cart.value?.rawTotal ?? 0) },
     });
     if (requestId === shippingQuoteRequest) shippingQuote.value = result;
   } catch (error: unknown) {
