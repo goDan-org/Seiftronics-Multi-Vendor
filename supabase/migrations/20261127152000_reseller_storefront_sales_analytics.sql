@@ -93,3 +93,29 @@ begin
 end $$;
 revoke all on function public.reseller_restock_inventory(uuid,integer,numeric,numeric) from public,anon;
 grant execute on function public.reseller_restock_inventory(uuid,integer,numeric,numeric) to authenticated;
+
+-- Protect approval metadata from reseller self-editing and enforce wholesale-only stock entries.
+create or replace function public.guard_reseller_account_changes() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+ if not public.is_admin() then
+  if new.user_id is distinct from old.user_id or new.status is distinct from old.status or new.reviewed_by is distinct from old.reviewed_by or new.reviewed_at is distinct from old.reviewed_at then
+   raise exception 'Only marketplace administrators can change reseller approval status';
+  end if;
+ end if;
+ if new.store_slug is not null and new.store_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then raise exception 'Store slug may contain only lowercase letters, numbers and hyphens'; end if;
+ if new.store_theme_color !~ '^#[0-9A-Fa-f]{6}$' then raise exception 'Theme color must be a six-digit hex value'; end if;
+ return new;
+end $$;
+drop trigger if exists reseller_account_guard on public.reseller_accounts;
+create trigger reseller_account_guard before update on public.reseller_accounts for each row execute function public.guard_reseller_account_changes();
+
+create or replace function public.guard_reseller_inventory() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+ if not public.is_admin() then
+  if new.reseller_id is distinct from auth.uid() or not exists(select 1 from public.reseller_accounts where user_id=auth.uid() and status='approved') then raise exception 'Approved reseller inventory access required'; end if;
+ end if;
+ if not exists(select 1 from public.products where id=new.product_id and status='active' and wholesale_enabled=true) then raise exception 'Inventory product must be active and wholesale-enabled'; end if;
+ return new;
+end $$;
+drop trigger if exists reseller_inventory_guard on public.reseller_inventory;
+create trigger reseller_inventory_guard before insert or update on public.reseller_inventory for each row execute function public.guard_reseller_inventory();
