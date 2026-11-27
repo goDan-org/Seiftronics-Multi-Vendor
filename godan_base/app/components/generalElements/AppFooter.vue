@@ -16,6 +16,8 @@ const { storefrontVersionInfo } = useHelpers();
         <div class="mb-1 font-semibold text-gray-900">{{ $t('general.information') }}</div>
         <div class="text-sm text-gray-700">
           <NuxtLink to="/about" class="py-1.5 block">About SeifTronics</NuxtLink>
+          <NuxtLink to="/blog" class="py-1.5 block">Blog & buying guides</NuxtLink>
+          <NuxtLink to="/blog?category=Buying%20Guides" class="py-1.5 block">Electronics buying guides</NuxtLink>
           <NuxtLink to="/electronics/garissa" class="py-1.5 block">Garissa County supply</NuxtLink>
           <NuxtLink to="/electronics/mandera" class="py-1.5 block">Mandera County supply</NuxtLink>
           <NuxtLink to="/faq" class="py-1.5 block">Frequently asked questions</NuxtLink>
