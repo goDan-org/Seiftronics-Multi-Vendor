@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVendorAuth } from '../composables/useVendorAuth';
 definePageMeta({layout:'default'});useSeoMeta({title:'Become a SeifTronics seller'});
 const {user,supabase,loadSession}=useVendorAuth();
 const loading=ref(true),saving=ref(false),error=ref(''),success=ref('');
