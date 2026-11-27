@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   buildDir: fileURLToPath(new URL('./.nuxt/', import.meta.url)),
   compatibilityDate: '2026-11-24',
   devServer: { host: '0.0.0.0' },
-  vite: { plugins: [tailwindcss()] },
+  vite: { root: vendorRoot, plugins: [tailwindcss()] },
   css: ['~/assets/css/main.css'],
   app: {
     head: {
