@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({layout:'default'});useSeoMeta({title:'Products & inventory | SeifTronics Vendor Hub'});
 const {user,account,loadSession,supabase}=useVendorAuth();const loading=ref(true),error=ref(''),rows=ref<any[]>([]),query=ref(''),stockFilter=ref('all');
-const marketplace=useRuntimeConfig().public.storefrontUrl.replace(/\/$/,'');
+const marketplace=String(useRuntimeConfig().public.storefrontUrl||'https://seiftronics.co.ke').replace(/\/$/,'');
 const filtered=computed(()=>rows.value.filter(r=>{const name=String(r.products?.name||r.product_id||'').toLowerCase();const q=query.value.toLowerCase();const qty=Number(r.quantity??r.stock_quantity??0);return name.includes(q)&&(stockFilter.value==='all'||(stockFilter.value==='low'&&qty>0&&qty<=5)||(stockFilter.value==='out'&&qty<=0)||(stockFilter.value==='available'&&qty>0))}));
 const totalUnits=computed(()=>rows.value.reduce((n,r)=>n+Number(r.quantity??r.stock_quantity??0),0));
 const stockClass=(row:any)=>Number(row.quantity??row.stock_quantity??0)<=0?'bg-rose-50 text-rose-700':Number(row.quantity??row.stock_quantity??0)<=5?'bg-amber-50 text-amber-800':'bg-emerald-50 text-emerald-700';
