@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVendorAuth } from '../composables/useVendorAuth';
 const { signIn, busy, authError } = useVendorAuth();
 const email=ref(''), password=ref('');
 const route=useRoute();

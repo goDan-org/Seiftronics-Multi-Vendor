@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVendorAuth } from '../composables/useVendorAuth';
 const {user,account,loadSession}=useVendorAuth();const loading=ref(true);
 onMounted(async()=>{await loadSession();if(!user.value)await navigateTo('/login');loading.value=false});
 </script>

@@ -1,3 +1,4 @@
+import { defineNuxtConfig } from 'nuxt/config';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 const vendorRoot = fileURLToPath(new URL('.', import.meta.url));

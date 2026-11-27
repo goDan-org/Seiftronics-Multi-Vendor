@@ -27,7 +27,6 @@ jobs:
           cache: npm
           cache-dependency-path: godan_vendor/package.json
       - run: npm install
-      - run: pwd; ls -la .nuxt; find .nuxt -maxdepth 2 -name 'tsconfig.app.json' -print; echo '--- root tsconfig ---'; cat tsconfig.json || true; echo '--- app tsconfig ---'; cat app/tsconfig.json || true; echo '--- generated app config ---'; cat .nuxt/tsconfig.app.json || true
       - run: npm run build:cloudflare
         env:
           NUXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
