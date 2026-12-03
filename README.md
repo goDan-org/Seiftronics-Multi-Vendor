@@ -200,7 +200,7 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), follo
 
 ## AI coding assistants
 
-Repository-wide coding guidance is in [AGENTS.md](AGENTS.md). Additional entry points are provided for [GitHub Copilot](.github/copilot-instructions.md), [Claude Code](CLAUDE.md) and [Gemini CLI](GEMINI.md). These instructions are advisory project guidance; humans remain responsible for reviewing generated changes.
+Repository-wide coding guidance is in [AGENTS.md](AGENTS.md). Additional entry points are provided for [OpenAI Codex](CODEX.md), [GitHub Copilot](.github/copilot-instructions.md), [Claude Code](CLAUDE.md), [Gemini CLI](GEMINI.md) and [Cursor](.cursor/rules/seiftronics.mdc). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the application map and trust boundaries. These instructions are advisory project guidance; humans remain responsible for reviewing generated changes.
 
 ## License and brand
 
