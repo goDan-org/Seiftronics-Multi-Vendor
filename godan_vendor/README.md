@@ -13,9 +13,9 @@ npm run dev
 Create a Pages project connected to this repository:
 - Root directory: `godan_vendor`
 - Build command: `npm run build:cloudflare`
-- Node: 20 or newer
+- Node.js: 22 or newer
 
-Confirm the framework preset and output folder from the first successful Cloudflare build logs. Nuxt SSR needs the supported Cloudflare/Nitro adapter; do not use static asset output if server routes are required.
+Confirm the framework preset and output folder from the build logs and current Cloudflare adapter documentation. Nuxt SSR needs the supported Cloudflare/Nitro adapter; do not use static asset output if server routes are required.
 
 ## Domain
 Attach `vendorhub.seiftronics.co.ke` after the first deployment and complete DNS verification.
