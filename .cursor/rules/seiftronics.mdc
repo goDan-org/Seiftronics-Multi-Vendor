@@ -1,0 +1,7 @@
+---
+description: Repository-wide SeifTronics engineering and security guidance
+globs: **/*
+alwaysApply: true
+---
+
+Follow the root [AGENTS.md](../../AGENTS.md) and [architecture overview](../../docs/ARCHITECTURE.md). Identify the owning app before editing. Preserve Supabase RLS, server-side authorization and Paystack webhook verification. Never expose secrets or customer data. Do not run production migrations or deployments without explicit authorization. Report exact validation commands and results.
