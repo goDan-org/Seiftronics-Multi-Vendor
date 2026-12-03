@@ -1,21 +1,37 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+SeifTronics is under active development. Security fixes are made against the latest code on the default branch. No older release series is currently designated as supported.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+| Version | Support |
+| --- | --- |
+| Latest default branch | Supported on a best-effort basis |
+| Older commits / snapshots | Not guaranteed |
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Use this section to tell people how to report a vulnerability.
+**Please do not report security vulnerabilities in public GitHub issues, discussions, pull requests or social media.**
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Use GitHub's **Report a vulnerability** feature on this repository to submit a private vulnerability report (Security Advisories), if enabled. Include:
+- A clear description and potential impact.
+- Affected paths, versions or commits.
+- Reproduction steps or a proof of concept that does not access real user data.
+- Any suggested mitigation.
+
+If private vulnerability reporting is unavailable, contact the repository maintainers privately through the goDan organization on GitHub and request a secure reporting channel. Do not include secrets, personal data or production customer information in the initial message.
+
+## Response
+
+Maintainers will make a reasonable effort to acknowledge reports, investigate the issue, coordinate a fix and publish an advisory when appropriate. Response and remediation times are best-effort; no fixed service-level agreement is promised.
+
+Please allow maintainers a reasonable opportunity to investigate and release a fix before public disclosure. Good-faith security research is appreciated.
+
+## Deployment security baseline
+
+- Keep Supabase service-role keys and Paystack secret keys server-side only.
+- Enforce Supabase Row Level Security and least-privilege policies.
+- Never trust client-submitted prices, totals, roles, stock values or payment status.
+- Verify Paystack webhook signatures and reconcile amount, currency and order references.
+- Use separate development, staging and production credentials.
+- Rotate any credential that may have been exposed; removing it from the latest commit does not remove it from Git history.
